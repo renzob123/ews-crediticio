@@ -201,6 +201,16 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - **Solo ratios pierde también en OOT** (−0,0065 de AUC, −1,3 puntos de captura, en los 3 meses), igual que en la validación por CUIT en esos mismos meses (−0,007 / −1,5): el tamaño de la deuda en pesos aporta información propia.
 - **Conclusión:** se mantiene el conjunto principal (reales + ratios). Deflactar con CER no cambia los resultados, pero es lo correcto conceptualmente y protege frente a horizontes más largos; los ratios solos no alcanzan.
 
+### 2.13h Resultados: target A (t+2..t+4), XGBoost sin macro (2026-11-28)
+| Validación | Train | Test | AUC [IC 95%] | PR-AUC | Captura top 10% | Lift top 10% |
+|---|---|---|---|---|---|---|
+| por CUIT | 26,6M filas, t 202407–202604 | 6,65M filas, 22 meses, 6,52% positivos | 0,800 [0,799; 0,802] | 0,267 | 41,3% | 4,1× |
+| OOT | 19,7M filas, t 202407–202510 (16 meses) | 847 mil filas, 202602–202604, 5,86% positivos | 0,783 [0,780; 0,786] | 0,221 | 38,6% | 3,9× |
+- Tiempos: 7,2 h (CUIT) y 4,8 h (OOT). Tuning: por CUIT, la configuración de siempre (max_depth 6, lr 0,05; 828 árboles); en OOT, max_depth 4, lr 0,1, colsample 0,6, lambda 10 (1228 árboles).
+- **A vs B (por CUIT):** A discrimina casi igual (AUC 0,800 vs 0,805) pero tiene menos PR-AUC (0,267 vs 0,308), porque hay menos positivos (6,5% vs 7,5%) y la ventana es más corta: predecir en qué 3 meses cae el deterioro es más difícil que en 6. El lift es parecido (4,1× vs 4,2×).
+- **OOT vs CUIT en los mismos meses (mismas filas):** −0,005 de AUC, −0,007 de PR-AUC, −0,9 puntos de captura top 10%. Con 16 meses de train OOT (B tenía 10), la pérdida por validar en el tiempo también es chica: el modelo es estable.
+- Importancia (por CUIT): n_entidades_otras_t pesa todavía más que en B (38,8%), seguida de meses_consec_normal_sant_6m (10,8%), rango_edad_proxy (6,4%) y otras_tiene_billetera (5,6%).
+
 ### 2.14 Métricas de evaluación con clases desbalanceadas (decidida 2026-11-22)
 - **Problema:** con 7,6% de positivos, el AUC no depende de la prevalencia y puede verse bien aunque la lista de alertas tenga muchos falsos positivos.
 - **Métricas principales:** PR-AUC (la base al azar es la prevalencia, ~0,076) y, para el top 5/10/20% de scores, **captura, precisión y lift**. Responden la pregunta operativa del EWS: si se revisa a los N clientes de peor score, cuántos problemas se encuentran.
