@@ -241,6 +241,17 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - Cuando las dos corridas tienen distinta tasa de positivos (ventana t+1 vs t+2), el PR-AUC se marca como no comparable.
 - En la logística, el train es el 25% de los CUITs (ver 2.11); por eso figura con 5,8M filas.
 
+### 2.17 Gráficos (06_graficos.py, 2026-12-01)
+- Cinco figuras en `resultados/graficos/` (PNG a 300 dpi para impresión y SVG), armadas solo con métricas agregadas:
+  1. **fig1_modelos_por_mes:** captura top 10%, PR-AUC y tasa de morosos por mes, para XGBoost, LightGBM y logística (B, CUIT). La tasa de morosos va en un panel aparte (no en un segundo eje) porque es la referencia del PR-AUC: buena parte de la forma de "campana" del PR-AUC sigue a la tasa, mientras que la captura es más estable.
+  2. **fig2_captura_por_corte:** captura en el top 5/10/20% por modelo, con la línea del azar (un score al azar captura el mismo % que el corte).
+  3. **fig3_oot_vs_cuit:** captura top 10% en los 3 meses de OOT, con las dos validaciones (A y B).
+  4. **fig4_sensibilidades:** diferencia de captura top 10% de cada comparación de 2.16, con los meses en que gana la alternativa.
+  5. **fig5_importancia:** las 15 variables con más ganancia del modelo principal.
+- Se eligió la **captura top 10%** como métrica de los gráficos porque es la más directa para el uso del EWS (qué parte de los morosos aparece en la lista de alertas) y, a diferencia del PR-AUC, es comparable entre corridas con distinta tasa de positivos.
+- Colores: paleta categórica validada para daltonismo (azul, naranja, verde agua) y, además del color, marcadores distintos y etiquetas directas, para que se lean en blanco y negro.
+- Requiere matplotlib (instalado el 2026-12-01).
+
 ## 3. Limitaciones
 
 1. **Target C sin validación fuera de tiempo.** Sus métricas son una cota superior optimista. Como referencia se usa la caída CUIT→OOT observada en A y B.
