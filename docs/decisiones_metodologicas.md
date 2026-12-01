@@ -235,6 +235,12 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - **Calibración:** Brier y el cociente entre la probabilidad media predicha y la tasa observada (1 = calibrado). En la prueba con el 2% de los CUITs, XGBoost da 5,2: la probabilidad media predicha es ~5 veces la tasa real, por `scale_pos_weight`. El Brier (0,177) es peor que predecir la prevalencia para todos (~0,07). **Los scores ordenan bien, pero no son probabilidades.** Para usarlos como PD habría que recalibrarlos (por ejemplo, con regresión isotónica o Platt sobre una parte de train). Si el EWS solo usa el ranking, no hace falta.
 - **Implementación:** `04_modelado.py --solo-evaluar` carga el modelo guardado y recalcula las métricas de test sin reentrenar, conservando train, hiperparámetros y tiempos de la corrida original. Se verificó con el modelo de prueba del 2%: AUC y PR-AUC idénticos a la corrida original (0,7971 / 0,2907).
 
+### 2.16 Tablas finales (05_tablas_resultados.py, 2026-12-01)
+- Junta las 17 corridas finales (sin las de prueba) en `resultados/tablas/`: `tabla_corridas.csv` (una fila por corrida, métricas promedio por mes con IC 95%) y `comparaciones.csv` (14 pares de corridas), más `tablas.md` con coma decimal para pegar en la tesis. Solo lee métricas agregadas; no hay CUITs.
+- **Las comparaciones se calculan solo en los meses de test comunes** a las dos corridas (por ejemplo, OOT vs CUIT en los 3 meses de OOT), con la cantidad de meses en que gana cada una. Comparar los promedios de la tabla general mezclaría meses distintos.
+- Cuando las dos corridas tienen distinta tasa de positivos (ventana t+1 vs t+2), el PR-AUC se marca como no comparable.
+- En la logística, el train es el 25% de los CUITs (ver 2.11); por eso figura con 5,8M filas.
+
 ## 3. Limitaciones
 
 1. **Target C sin validación fuera de tiempo.** Sus métricas son una cota superior optimista. Como referencia se usa la caída CUIT→OOT observada en A y B.
