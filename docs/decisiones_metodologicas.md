@@ -211,6 +211,23 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - **OOT vs CUIT en los mismos meses (mismas filas):** −0,005 de AUC, −0,007 de PR-AUC, −0,9 puntos de captura top 10%. Con 16 meses de train OOT (B tenía 10), la pérdida por validar en el tiempo también es chica: el modelo es estable.
 - Importancia (por CUIT): n_entidades_otras_t pesa todavía más que en B (38,8%), seguida de meses_consec_normal_sant_6m (10,8%), rango_edad_proxy (6,4%) y otras_tiene_billetera (5,6%).
 
+### 2.13i Resultados: target C (t+2..t+13) y ventana t+1 de B, XGBoost sin macro, validación por CUIT (2026-12-01)
+| Corrida | Train | Test | AUC [IC 95%] | PR-AUC | Captura top 10% | Lift top 10% |
+|---|---|---|---|---|---|---|
+| C (t+2..t+13) | 16,6M filas, t 202407–202507 | 4,15M filas, 13 meses, 13,35% positivos | 0,828 [0,827; 0,830] | 0,539 | 43,3% | 4,3× |
+| B_t1 (t+1..t+6) | 24,4M filas, t 202407–202602 | 6,09M filas, 20 meses, 6,54% positivos | 0,807 [0,805; 0,808] | 0,280 | 42,9% | 4,3× |
+- Tiempos: 4,6 h (C) y 6,5 h (B_t1). Tuning: C eligió la configuración de siempre (max_depth 6, lr 0,05; 881 árboles); B_t1, max_depth 4, lr 0,1, colsample 0,6, lambda 10 (1284 árboles). En los dos casos las 6 configuraciones quedan dentro de ±0,003 de PR-AUC.
+- **Target C:** discrimina mejor que A y B (AUC 0,828) y el PR-AUC casi duplica el de B, pero gran parte de esa suba es por la prevalencia (13,4%: el PR-AUC de un modelo al azar es igual a la prevalencia). El lift top 10% es parecido al de B (4,3× vs 4,2×). **Es una cota optimista:** C no tiene validación OOT (no quedan meses de train antes del hueco de 10 meses) y su test cubre solo 13 meses (202407–202507), todos en el mismo período que train. Por eso C queda como target secundario.
+- Importancia de C: cambia el orden. Primero otras_tiene_billetera (27,1%) y peor_sit_sistema_t (18,5%), después meses_consec_normal_sant_6m (11,4%) y n_entidades_otras_t (8,4%). A un año, la situación ya observada en el sistema y el uso de billeteras pesan más que la cantidad de entidades.
+- **Sensibilidad de la ventana (B_t1 vs B, los mismos 19 meses):** empezar la ventana en t+1 da **+0,0024 de AUC** (mejor en 18 de 19 meses) y **+0,9 puntos de captura top 10%** (mejor en 19 de 19), pero **−0,026 de PR-AUC**, porque la tasa de positivos baja de 7,5% a 6,5%. Correr la ventana a t+2 cuesta muy poco en capacidad de ordenar, y a cambio deja afuera las caídas de t+1, que ya no son accionables (ver 2.2). Se mantiene t+2.
+- Importancia de B_t1: n_entidades_otras_t (17,1%), otras_tiene_billetera (14,4%), n_entidades_total_t (12,5%), meses_consec_normal_sant_6m (9,8%).
+
+### 2.15 Alcance: el score es un ranking, no una PD (decidida 2026-12-01)
+- **Decisión:** el EWS se presenta como una herramienta para **ordenar** a los clientes por riesgo (lista de alertas del top X%), no como una estimación de la probabilidad de default (PD).
+- **Motivo:** el uso de un sistema de alerta temprana es priorizar a qué clientes mirar primero, y para eso alcanza con que el orden sea bueno (PR-AUC, captura, lift). Los modelos se entrenaron con `scale_pos_weight` / `class_weight="balanced"`, que mejora el aprendizaje de la clase minoritaria pero infla las probabilidades (la probabilidad media predicha es entre 2,9 y 5,9 veces la tasa observada, según el target). Ese desplazamiento no cambia el orden.
+- **Consecuencia:** los scores no se pueden leer como probabilidades ni usar para provisiones o capital. El Brier y el cociente probabilidad media / tasa se reportan solo como diagnóstico.
+- **Queda como línea futura** (ver sección 6): recalibrar con regresión isotónica o de Platt para obtener una PD.
+
 ### 2.14 Métricas de evaluación con clases desbalanceadas (decidida 2026-11-22)
 - **Problema:** con 7,6% de positivos, el AUC no depende de la prevalencia y puede verse bien aunque la lista de alertas tenga muchos falsos positivos.
 - **Métricas principales:** PR-AUC (la base al azar es la prevalencia, ~0,076) y, para el top 5/10/20% de scores, **captura, precisión y lift**. Responden la pregunta operativa del EWS: si se revisa a los N clientes de peor score, cuántos problemas se encuentran.
@@ -251,4 +268,10 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 ---
 
 ## 5. Dudas abiertas
+
+---
+
+## 6. Líneas futuras (trabajo que queda fuera del alcance)
+
+1. **Recalibración y cálculo de PD** (decidido 2026-12-01 dejarlo afuera, ver 2.15). Ajustar sobre una parte de los datos que no se use para entrenar (por ejemplo, un tramo temporal posterior al train) una **regresión isotónica** (no paramétrica, solo exige que la relación sea monótona; necesita muchos datos, que acá sobran) o **Platt scaling** (una logística sobre el score; más estable pero supone una forma en S). Se evaluaría con el Brier, el cociente probabilidad media / tasa (objetivo 1) y curvas de confiabilidad por mes. Como la tasa de morosidad cambia en el tiempo, la calibración habría que revisarla periódicamente. Con una PD calibrada, el score se podría usar para estimar pérdidas esperadas o provisiones.
 
