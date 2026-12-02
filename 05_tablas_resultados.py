@@ -32,7 +32,7 @@ SALIDA = RES / "tablas"
 
 PATRON = re.compile(r"^(?P<modelo>xgboost|lightgbm|logistica)_(?P<target>target_[abc](?:_t1)?)_"
                     r"(?P<validacion>cuit|oot)_(?P<montos>principal|nominal|real|ratios)_"
-                    r"(?P<macro>macro|sinmacro)$")
+                    r"(?P<macro>macro|sinmacro)(?P<demo>_sindemo)?$")
 
 NOMBRE_TARGET = {"target_a": "A (t+2..t+4)", "target_b": "B (t+2..t+7)", "target_c": "C (t+2..t+13)",
                  "target_a_t1": "A_t1 (t+1..t+3)", "target_b_t1": "B_t1 (t+1..t+6)",
@@ -67,6 +67,7 @@ PARES = [
     ("Validación: OOT vs CUIT (A)", "xgboost_target_a_cuit_principal_sinmacro",
      "xgboost_target_a_oot_principal_sinmacro"),
     ("Ventana: t+1 vs t+2 (B, CUIT)", PRINCIPAL, "xgboost_target_b_t1_cuit_principal_sinmacro"),
+    ("Sin edad ni sexo vs con (B, CUIT)", PRINCIPAL, "xgboost_target_b_cuit_principal_sinmacro_sindemo"),
 ]
 METRICAS_COMP = ["auc", "pr_auc", "captura_top10", "lift_top10"]
 # Con distinta tasa de positivos, el PR-AUC y la precisión no son comparables entre
@@ -98,6 +99,7 @@ def tabla_corridas(corridas: dict) -> pd.DataFrame:
                 "validacion": c["validacion"].upper(),
                 "montos": c["montos"],
                 "macro": "sí" if c["macro"] == "macro" else "no",
+                "demograficas": "no" if c["demo"] else "sí",
                 "filas_train": info["train"]["filas"],
                 "filas_test": test["filas"],
                 "meses_test": len(meses),
@@ -112,7 +114,7 @@ def tabla_corridas(corridas: dict) -> pd.DataFrame:
     # orden: target, validación, modelo, macro, montos (el principal primero en cada grupo)
     orden = {"target": list(NOMBRE_TARGET.values()), "validacion": ["CUIT", "OOT"],
              "modelo": list(NOMBRE_MODELO.values()), "macro": ["no", "sí"],
-             "montos": ["principal", "real", "nominal", "ratios"]}
+             "montos": ["principal", "real", "nominal", "ratios"], "demograficas": ["sí", "no"]}
     df = df.sort_values(by=list(orden), key=lambda s: s.map({v: i for i, v in enumerate(orden[s.name])}))
     return df.reset_index(drop=True)
 
@@ -161,13 +163,13 @@ def millones(n):
 
 
 def md_corridas(df: pd.DataFrame) -> str:
-    cab = ["Modelo", "Target", "Valid.", "Montos", "Macro", "Train", "Test (meses)", "% pos.",
+    cab = ["Modelo", "Target", "Valid.", "Montos", "Macro", "Edad/sexo", "Train", "Test (meses)", "% pos.",
            "PR-AUC [IC 95%]", "Captura top 5/10/20%", "Precisión top 10%", "Lift top 10%",
            "AUC [IC 95%]", "Gini", "Brier", "p media / tasa"]
     lineas = ["| " + " | ".join(cab) + " |", "|" + "---|" * len(cab)]
     for _, r in df.iterrows():
         lineas.append("| " + " | ".join([
-            r.modelo, r.target, r.validacion, r.montos, r.macro, millones(r.filas_train),
+            r.modelo, r.target, r.validacion, r.montos, r.macro, r.demograficas, millones(r.filas_train),
             f"{millones(r.filas_test)} ({r.meses_test})", pct(r.prevalencia),
             f"{num(r.pr_auc)} [{num(r.pr_auc_ic_inf)}; {num(r.pr_auc_ic_sup)}]",
             f"{pct(r.captura_top5)} / {pct(r.captura_top10)} / {pct(r.captura_top20)}",

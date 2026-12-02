@@ -173,7 +173,7 @@ def fig3_oot_vs_cuit():
 def fig4_sensibilidades():
     comp = pd.read_csv(RES / "tablas" / "comparaciones.csv")
     comp = comp.iloc[::-1].reset_index(drop=True)   # la primera comparación arriba
-    fig, ax = plt.subplots(figsize=(6.3, 4.6))
+    fig, ax = plt.subplots(figsize=(6.3, 4.9))
     ys = range(len(comp))
     vals = comp["dif_captura_top10"] * 100
     ax.axvline(0, color=TINTA_2, linewidth=1)
@@ -190,7 +190,7 @@ def fig4_sensibilidades():
     ax.set_xlabel("Diferencia de captura top 10% (puntos), alternativa − base; "
                   "entre paréntesis, meses en que gana la alternativa")
     ax.grid(axis="y", visible=False)
-    ax.set_title("Pierden en todos los meses solo la logística, los ratios solos y la validación OOT")
+    ax.set_title("Diferencia de cada alternativa contra su base (captura top 10%)")
     guardar(fig, "fig4_sensibilidades")
 
 

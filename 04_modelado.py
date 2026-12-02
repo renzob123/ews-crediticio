@@ -17,6 +17,8 @@ Entrena y evalúa un modelo sobre dataset_train.parquet / dataset_test.parquet
                 (sensibilidad de la duda 2)
   --macro       agrega las 10 variables macro (sensibilidad; desde 2026-11-25 el
                 modelo principal va sin macro porque fuera de tiempo no aporta)
+  --sin-demograficas  saca rango_edad_proxy y sexo_proxy (sensibilidad: cuánto se
+                pierde sin variables demográficas inferidas del CUIT; limitación 9)
 
 Metodología (docs/decisiones_metodologicas.md, dudas 4 y 6):
   - Se entrena con todas las filas (una por CUIT × período).
@@ -539,6 +541,8 @@ def main():
     ap.add_argument("--validacion", choices=["cuit", "oot"], default="cuit")
     ap.add_argument("--montos", choices=list(CONJUNTOS_MONTOS), default="principal")
     ap.add_argument("--macro", action="store_true", help="agregar las variables macro")
+    ap.add_argument("--sin-demograficas", action="store_true",
+                    help="sacar las variables demográficas (rango de edad y sexo inferidos del CUIT)")
     ap.add_argument("--frac-datos", type=float, default=1.0,
                     help="fracción de CUITs a usar en train y test (para pruebas rápidas)")
     ap.add_argument("--frac-tuning", type=float, default=0.2,
@@ -556,10 +560,12 @@ def main():
     args = ap.parse_args()
 
     t0 = time.time()
-    features = BASE + CONJUNTOS_MONTOS[args.montos] + (MACRO if args.macro else []) + CATEGORICAS
+    features = (BASE + CONJUNTOS_MONTOS[args.montos] + (MACRO if args.macro else [])
+                + ([] if args.sin_demograficas else CATEGORICAS))
     oot_col = "oot_" + args.target.removeprefix("target_") if args.validacion == "oot" else None
     nombre = (f"{args.modelo}_{args.target}_{args.validacion}_{args.montos}_"
               f"{'macro' if args.macro else 'sinmacro'}"
+              + ("_sindemo" if args.sin_demograficas else "")
               + (f"_prueba{args.frac_datos:g}" if args.frac_datos < 1 else ""))
     out = OUT_DIR / nombre
     out.mkdir(parents=True, exist_ok=True)
