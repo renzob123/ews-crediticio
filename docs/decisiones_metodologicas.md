@@ -252,6 +252,19 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - Colores: paleta categórica validada para daltonismo (azul, naranja, verde agua) y, además del color, marcadores distintos y etiquetas directas, para que se lean en blanco y negro.
 - Requiere matplotlib (instalado el 2026-12-01).
 
+### 2.18 Interpretación con SHAP (07_shap.py, 2026-12-01)
+- **Método:** TreeSHAP exacto de XGBoost (`predict(pred_contribs=True)`; no hace falta el paquete shap) sobre el modelo principal (XGBoost, B, CUIT, sin macro), en una muestra del 2% de los CUITs de test: 115.893 filas, 8.162 CUITs, 7,68% positivos. Control: valor base + suma de SHAP = score en log-odds (error máximo 8e-6).
+- **Unidades:** log-odds (la escala interna del modelo). Un SHAP de +0,5 multiplica las chances de mora (odds) por e^0,5 ≈ 1,6 respecto del valor base, con el resto de las variables fijas. Por el `scale_pos_weight`, el nivel absoluto del score no es una PD (2.15), pero las diferencias entre clientes sí se interpretan.
+- **Solo se guardan agregados** (media de |SHAP| por variable y SHAP medio por tramo de valores); no se guardan filas, CUITs ni scores.
+- **Resultados** (media de |SHAP|, en log-odds):
+  - n_entidades_otras_t (0,40): el efecto más fuerte y casi lineal. Con 0 entidades fuera de Santander el aporte es −0,55; con 2, +0,29; con 5 o más, +0,94. Endeudarse en más lugares es la señal de riesgo principal.
+  - meses_consec_normal_sant_6m (0,30): efecto umbral. Con 6 meses seguidos en situación 1 el aporte es −0,24; con cualquier valor de 1 a 5, alrededor de +0,70. Lo que importa es si tuvo algún mes fuera de la situación normal en el último semestre, no cuántos.
+  - otras_tiene_billetera (0,23): tener deuda con una billetera o fintech suma +0,47 (−0,19 si no tiene). Lo mismo, más débil, con los proveedores no financieros (+0,29 / −0,14).
+  - rango_edad_proxy (0,22): los de 18 a 30 años suman +0,58 y los mayores de 65, −0,40.
+  - Montos: deudas altas con Santander suben el riesgo (sobre todo por encima de ~3.000 en términos reales). La variación de la deuda en 3 meses no es monótona: bajar mucho la deuda (−65%) reduce el riesgo (−0,38), y el máximo está en caídas leves (~−8%). dec_monto_otras_t3 (decil de la deuda en otras entidades hace 3 meses) va en sentido contrario al monto actual: dado el monto de hoy, haber debido mucho hace 3 meses baja el riesgo; lo riesgoso es que la deuda en otras entidades haya crecido.
+- **Cuidados al interpretar:** SHAP describe cómo usa el modelo cada variable, no relaciones causales. Cuando dos variables traen la misma información (monto_sant_t_real y log_monto_sant_real), el modelo reparte el crédito entre ellas, así que el peso de "monto con Santander" es la suma de las dos.
+- **Coincide con la importancia por ganancia** (fig5) en las cuatro primeras, salvo el orden de billetera y meses en situación normal.
+
 ## 3. Limitaciones
 
 1. **Target C sin validación fuera de tiempo.** Sus métricas son una cota superior optimista. Como referencia se usa la caída CUIT→OOT observada en A y B.
@@ -262,6 +275,7 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 6. **Series macro revisadas, no en tiempo real.** El BCRA revisa datos hacia atrás (por ejemplo, la tasa de consumo de 202608 pasó de 79,37 a 78,83 entre el 27/10 y el 18/11/2026). Se usan los valores revisados a la fecha de descarga, no los que el banco veía en cada momento. Los rezagos de publicación se infieren de solo dos descargas.
 7. **Huecos en las series del BCRA.** Faltan 202601 y 202609 en la situación de cartera del sistema y en BADLAR. Quedan vacíos, igual que las variaciones a 3 meses que dependen de esos meses.
 8. **La macro no generaliza fuera de tiempo.** Con 31 meses de historia (10 de train OOT para B) hay muy poca variación macro para aprender; su aporte en la validación por CUIT desaparece en OOT (2.13d). Un panel más largo, con un ciclo completo, podría cambiar este resultado.
+9. **Variables demográficas inferidas.** rango_edad_proxy y sexo_proxy se infieren del CUIT (no son datos declarados) y la edad es la cuarta variable en peso según SHAP (2.18). Usar edad o sexo en decisiones de crédito puede tener límites legales o de política del banco (trato no discriminatorio). En un EWS que solo prioriza revisiones el riesgo es menor, pero conviene mostrar cuánto se pierde sin ellas antes de llevarlo a producción.
 
 ---
 
