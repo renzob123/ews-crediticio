@@ -67,6 +67,7 @@ Un mismo CUIT aparece en muchos períodos, con filas muy parecidas, así que esa
 - Solo afecta al modelado, no a los scripts 02 y 03.
 
 ### 2.7 Duda 5: variables macro (decidida 2026-11-17, rezagos en revisión)
+- **Resultado (2026-11-25):** la macro no aporta fuera de tiempo (2.13c, 2.13d). **El modelo principal pasa a ser sin macro**; las corridas con macro quedan como sensibilidad.
 - Se entrenan modelos **con y sin variables macro** y se comparan. No está claro que aporten: son constantes dentro de cada mes, así que no pueden ordenar deudores dentro de un mismo mes de scoring salvo por interacciones con las variables individuales. Además, con pocos meses de entrenamiento hay riesgo de sobreajustar al período.
 - En la versión con macro, cada variable debe usar **el último dato publicado al momento del scoring** (fines de *t+1*) para evitar fuga de información. La tabla de rezagos está en revisión (ver 4.4).
 - **Se eliminan las 7 columnas macro rotas** (decidido 2026-11-18): resultado_neto_mensual, intereses_ganados, intereses_pagados, margen_intermediacion, roa_proxy, tasa_hipotecarios_privado_pct y n_entidades_financieras.
@@ -117,6 +118,156 @@ Regla general: todo lo que se aprende de los datos se ajusta **solo con train**,
 - Con la ventana t+2 la tasa de positivos sube (A: de 5,3% a 6,5%; B: de 6,5% a 7,5%): casi nadie cae a sit 2 el mes siguiente de estar en sit 1, así que correr la ventana captura más caídas. A cambio, cada target pierde un mes de períodos válidos y B pierde 2 meses de train OOT.
 - Los targets `_t1`, las filas y el split coinciden exactamente con la corrida anterior (2026-11-06).
 
+### 2.11 Implementación del modelado (04_modelado.py, 2026-11-19)
+Cada corrida es una combinación de modelo × target × validación × montos × con/sin macro. Elecciones de implementación (se pueden cambiar con parámetros):
+- **Modelo principal: XGBoost; LightGBM como sensibilidad** (decisión 2026-11-20). Se eligió XGBoost como principal por ser el más difundido en la literatura de riesgo crediticio y más fácil de justificar. LightGBM se corre como sensibilidad para mostrar que el resultado no depende de la implementación del boosting. Los dos usan espacios de búsqueda equivalentes y el mismo esquema de tuning. XGBoost usa `tree_method="hist"` y `QuantileDMatrix` (datos discretizados, aprox. 1 byte por valor) para que el entrenamiento con todo train entre en memoria. En la prueba con 2% de los CUITs dieron prácticamente lo mismo (AUC 0,797 vs 0,799; PR-AUC 0,291 vs 0,295).
+- **Búsqueda de hiperparámetros:** búsqueda aleatoria de 6 configuraciones (bajado de 10 el 2026-11-20 por tiempo: cada configuración con todos los datos tarda más de 1 hora), GroupKFold(3) por CUIT, early stopping (50 árboles sin mejora) en el fold de validación y PR-AUC como métrica de selección, porque con 7% de positivos es más exigente que el AUC. Por costo, se hace sobre una muestra del 20% de los CUITs de train. El modelo final se entrena con todo train, usando el promedio de árboles de los folds.
+- **Regresión logística:** C = 1 sin tuning (con millones de filas la regularización casi no cambia nada). Montos en log; recorte de extremos en los percentiles 0,5 y 99,5; imputación con mediana más indicador de faltante; escalado y one-hot de sexo y rango de edad. Todo dentro de un Pipeline ajustado solo con train. **Se entrena con el 25% de los CUITs de train**, porque con todas las filas no entra en memoria (16 GB).
+- **Métricas:** por mes de scoring (media ± desvío entre meses), IC 95% con bootstrap Poisson por CUIT (100 réplicas), además de las métricas con todas las filas juntas y con una fila al azar por CUIT.
+- **Validación OOT:** entrena con los CUITs de train en los meses OOT "train" y evalúa con los CUITs de test en los meses OOT "test".
+- **Hallazgo (prueba con 2% de los CUITs):** con una fila al azar por CUIT, la prevalencia de B sube de ~7,7% a ~15,5%. Los que caen en mora salen de sit 1 y aportan menos filas al panel; los buenos pagadores aportan muchas. Con todas las filas pesan más los clientes estables, lo que es coherente con el uso real (cada mes se puntúa a toda la cartera en sit 1).
+
+### 2.12 Resultados: modelo principal (XGBoost, target B, validación por CUIT, con macro; 2026-11-22)
+- Train: 23,2M filas, 1,64M CUITs, 202407-202601, 7,54% positivos. Test: 5,8M filas, 409 mil CUITs, 19 meses de scoring, 7,56% positivos.
+- Hiperparámetros (6 configuraciones, todas con PR-AUC CV entre 0,318 y 0,323): max_depth 6, learning_rate 0,05, min_child_weight 1, colsample 0,8, subsample 1, lambda 1, 783 árboles.
+- **Métricas por mes de scoring (media ± desvío entre meses; IC 95% bootstrap por CUIT):** AUC 0,807 ± 0,013 [0,806; 0,808]; PR-AUC 0,315 ± 0,054 [0,312; 0,317]; captura top 5% 27,1%; **top 10% 42,6%** [42,4; 42,9]; top 20% 61,7%.
+- Todas las filas juntas: AUC 0,813, PR-AUC 0,327. Una fila por CUIT: AUC 0,818, PR-AUC 0,494 (prevalencia 14,9%).
+- **Estabilidad entre meses:** el AUC va de 0,780 (202407) a 0,823 (202504) y la captura del top 10% se mantiene entre 41% y 44%. El PR-AUC varía más (0,20-0,38) porque acompaña a la prevalencia del mes (4,5%-9,2%): con más positivos el PR-AUC sube aunque la capacidad de ordenar sea similar.
+- **Importancia (ganancia):** n_entidades_otras_t 23,5%, otras_tiene_billetera 16,2%, meses_consec_normal_sant_6m 9,9%, rango_edad_proxy 7,3%, otras_tiene_prov_nofin 5,0%. El endeudamiento en otras entidades (sobre todo billeteras y proveedores no financieros) es la señal principal. Las 10 variables macro suman 3,0% de la ganancia: aportan poco a nivel individual, como se esperaba (son iguales para todos los clientes de un mes). Falta confirmarlo con la corrida sin macro.
+- Duración: ~6,7 h en total (con 2 h de hibernación de la PC en el medio; el proceso siguió igual).
+
+- **Reevaluación con las métricas de 2.14 (2026-11-22, `--solo-evaluar`, mismos AUC y PR-AUC):** Gini 0,614 [0,611; 0,617]; precisión top 5/10/20% = 40,7% / 32,1% / 23,3%; lift = 5,4 / 4,3 / 3,1; Brier 0,172; probabilidad media sobre tasa = 5,1 (no calibrado, como se esperaba por `scale_pos_weight`). La primera reevaluación de la logística se cortó por memoria al predecir test (el pipeline de sklearn pasa a float64 y copia los datos); se resolvió prediciendo de a 500 mil filas.
+
+### 2.13 Resultados: modelo base (regresión logística, mismo escenario; 2026-11-22)
+- Entrenada con el 25% de los CUITs de train (5,8M filas). La primera vez se cortó por memoria: el pipeline de sklearn llega a ~7,8 GB de pico al preparar los datos (float64 y copias). En el segundo intento, con ~7 GB libres, terminó en 10 minutos.
+- **Métricas por mes:** AUC 0,778 ± 0,016 [0,776; 0,779]; PR-AUC 0,261 ± 0,051; captura top 10% 37,8% [37,5; 38,1]; top 20% 56,8%.
+- **XGBoost vs logística:** +0,029 de AUC, +0,054 de PR-AUC y +4,8 puntos de captura en el top 10% (42,6% vs 37,8%). XGBoost es mejor en los 19 meses y los IC no se superponen. La ventaja es mayor en los meses extremos (202407: AUC 0,780 vs 0,743), lo que sugiere relaciones no lineales que la logística no capta.
+- Coeficientes (variables estandarizadas): la edad es lo que más pesa (65+ y 50-65 reducen el riesgo frente a 18-30), seguida de los montos en otras entidades y los meses seguidos en situación normal. Hay variables muy correlacionadas (monto real y decil de monto en otras entidades, con signos opuestos), así que los coeficientes individuales no deben interpretarse como efectos aislados.
+- Reevaluación con las métricas de 2.14: Gini 0,556 [0,552; 0,558]; precisión top 10% 28,5% (XGBoost 32,1%); lift top 10% 3,8× (XGBoost 4,3×); Brier 0,185; probabilidad media sobre tasa 5,4. La logística también sale descalibrada porque usa `class_weight="balanced"`, que tiene el mismo efecto que `scale_pos_weight`.
+
+### 2.13b Resultados: XGBoost con validación OOT (target B, con macro; 2026-11-22)
+- Train OOT: 12,3M filas, 1,51M CUITs, t de 202407 a 202504 (10 meses, aprox. la mitad de filas que la validación por CUIT). Hueco de 6 meses. Test: CUITs de test en 202511–202601 (875.703 filas, 3 meses, 7,35% de positivos). Tardó 2,9 h (el train más chico acelera el tuning).
+- Tuning: la mejor configuración es la misma que en la validación por CUIT (max_depth 6, lr 0,05, min_child_weight 1, colsample 0,8, subsample 1, lambda 1), con 593 árboles (783 por CUIT). Las 6 configuraciones dieron PR-AUC CV entre 0,288 y 0,296: el resultado es poco sensible a los hiperparámetros.
+- **Métricas por mes:** AUC 0,787 ± 0,004 [0,785; 0,790]; PR-AUC 0,274 [0,268; 0,278]; captura top 10% 39,3% [38,8; 39,7]; top 20% 57,9%.
+- **Comparación justa con la validación por CUIT:** el test OOT son exactamente las mismas filas que el test por CUIT en esos 3 meses (mismos n). En esos meses el modelo OOT pierde en promedio **−0,010 de AUC, −0,018 de PR-AUC y −1,8 puntos de captura top 10%** (por ejemplo, 202511: AUC 0,800 → 0,791). La caída de la media general (0,807 → 0,787) se explica sobre todo porque los últimos meses son más difíciles también para el modelo por CUIT (menor prevalencia, AUC ~0,795), no por la validación temporal.
+- **Lectura:** el modelo es estable en el tiempo: entrenado con datos que terminan 6 meses antes y con la mitad de historia, conserva casi toda la capacidad de discriminación.
+- Reevaluación con las métricas de 2.14: Gini 0,574 [0,570; 0,580]; precisión top 10% 28,8%; lift top 10% 3,9×; Brier 0,204; probabilidad media sobre tasa 5,7.
+- Importancia: las mismas variables arriba, con otro orden (otras_tiene_billetera 22,9%, n_entidades_otras_t 14,9%, meses_consec_normal_sant_6m 14,3%, rango_edad_proxy 7,6%). Macro: 2,1% del total.
+
+### 2.13c Resultados: XGBoost sin macro (target B, validación por CUIT; 2026-11-23)
+- 41 variables (sin las 10 macro). Misma mejor configuración que con macro, con 721 árboles. Tardó 5,7 h.
+- **Métricas por mes:** AUC 0,805 [0,803; 0,806]; Gini 0,609; PR-AUC 0,308; captura top 10% 42,0%; precisión top 10% 31,7%; lift top 10% 4,2×.
+- **Con macro vs sin macro:** la macro suma **+0,0025 de AUC, +0,006 de PR-AUC y +0,6 puntos de captura top 10%**. Es poco, pero consistente: es mejor en los **19 de 19 meses**. La ganancia es mayor en los meses de los extremos (202407: +0,006 de AUC y +1,9 puntos de captura; 202601: +0,004), que es donde las condiciones macro se apartan más del promedio.
+- **Cómo puede ayudar la macro dentro de un mes:** las métricas se calculan mes a mes y la macro vale lo mismo para todos los clientes de un mes, así que por sí sola no cambia el orden. Solo puede ayudar por **interacciones** (por ejemplo, que tener billetera o muchas entidades pese distinto según la mora del sistema o las tasas). Eso explica que el efecto sea chico.
+- **Cuidado:** en la validación por CUIT el modelo vio esos mismos meses en train, así que la macro podría estar funcionando en parte como un identificador del mes. La prueba más honesta es la OOT sin macro (pendiente).
+- Sin macro, la importancia se concentra más en n_entidades_otras_t (30,6%), seguida de otras_tiene_billetera (13,2%) y meses_consec_normal_sant_6m (10,9%).
+
+### 2.13d Resultados: XGBoost OOT sin macro (target B; 2026-11-24)
+- Mismo train y test que la OOT con macro. El tuning eligió otra configuración (max_depth 4, lr 0,1, min_child_weight 1, colsample 0,6, lambda 10; 816 árboles), aunque empatada con la de siempre (PR-AUC CV 0,2906 vs 0,2905). Tardó 2,5 h.
+- **Métricas por mes:** AUC 0,787 [0,785; 0,790]; PR-AUC 0,271; captura top 10% 39,0%; precisión top 10% 28,7%; lift 3,9×.
+- **OOT con macro vs sin macro:** +0,0001 de AUC, +0,003 de PR-AUC y +0,2 puntos de captura top 10%. En AUC es empate (202512 sale mejor sin macro). La ganancia de la macro que se veía en la validación por CUIT (+0,0025 de AUC, 19 de 19 meses) **prácticamente desaparece en meses que el modelo no vio**.
+- **Interpretación:** es consistente con que, en la validación por CUIT, la macro funcionaba en parte como un identificador del mes y no como una señal que se generalice al futuro. Atenuantes: el train OOT tiene solo 10 meses de *t*, con poca variación macro para aprender, y los meses de test pueden tener valores macro fuera del rango visto en train.
+- **Conclusión para la tesis:** con estos datos, la macro **no aporta capacidad predictiva fuera de tiempo**. El riesgo lo explica el comportamiento del cliente en el sistema financiero.
+- **Decisión (2026-11-25): el modelo principal pasa a ser sin macro.** Con el mismo desempeño fuera de tiempo, es más simple de explicar y de mantener (no depende de la publicación de las series del BCRA). Las corridas con macro quedan como sensibilidad. En `04_modelado.py` el valor por defecto pasa a sin macro y la opción `--sin-macro` se reemplaza por `--macro`. Nuevo resultado principal: XGBoost por CUIT sin macro (AUC 0,805, PR-AUC 0,308, captura top 10% 42,0%; sección 2.13c). La logística base se vuelve a correr sin macro para comparar en igualdad de condiciones.
+- Importancia sin macro (OOT): otras_tiene_billetera 23,0%, meses_consec_normal_sant_6m 12,3%, n_entidades_otras_t 9,8%, rango_edad_proxy 8,1%.
+
+### 2.13e Resultados: LightGBM y logística sin macro (target B, validación por CUIT; 2026-11-25)
+- **LightGBM** (sensibilidad: otro boosting). Tuning reutilizado de la corrida cortada (num_leaves 63, lr 0,05, min_child_samples 100, feature_fraction 0,8, sin bagging ni L2; 716 árboles). El entrenamiento final con el arreglo de memoria tardó 19 min. AUC 0,805 [0,804; 0,806]; Gini 0,610; PR-AUC 0,310; captura top 10% 42,1%; precisión 31,8%; lift 4,2×; probabilidad media sobre tasa 5,1.
+- **LightGBM vs XGBoost:** prácticamente iguales (LightGBM +0,0005 de AUC, +0,001 de PR-AUC, +0,1 puntos de captura; los IC se superponen). LightGBM sale apenas mejor en los 19 meses, pero la diferencia no tiene relevancia práctica. **El resultado no depende de la implementación del boosting.** Se mantiene XGBoost como principal (decisión del 2026-11-20). Importancia: mismas variables arriba (n_entidades_otras_t 24,3%, otras_tiene_billetera 10,7%, meses_consec_normal_sant_6m 10,2%, rango_edad_proxy 7,2%).
+- **Logística sin macro** (base, 25% de los CUITs de train): AUC 0,778; Gini 0,555; PR-AUC 0,261; captura top 10% 37,8%; lift 3,8×. Igual que con macro (+0,0002 de AUC con macro): en la logística, la macro tampoco aporta.
+- **XGBoost vs logística (ambos sin macro):** +0,027 de AUC, +0,048 de PR-AUC, +4,3 puntos de captura top 10%; XGBoost gana en los 19 meses.
+
+- **¿La brecha con la logística se debe a que entrenó con menos datos? (2026-12-08):** no. En las corridas de prueba con submuestras (con macro, test = 20% de los CUITs de test), XGBoost con el 20% de los CUITs de train (4,6M filas) da AUC 0,807, PR-AUC 0,310 y captura top 10% 42,4%, igual que con todos los datos; la logística con el 5% (1,2M filas) da AUC 0,780 y captura 38,0%, igual que con el 25%. Ninguno mejora con más datos a partir de ese volumen. Se reporta como nota al pie en 5.3.
+- **Evolución de la brecha (2026-12-08):** XGBoost − logística en captura top 10% va de 3,2 a 4,4 pts hasta 202506 y se amplía hasta 5,5 pts en 202601 (la captura de la logística cae de 38,9% a 34,7%; XGBoost se mantiene > 40%). Se presenta como hipótesis (cambio en el perfil de los que caen cuando la morosidad empieza a bajar), sin confirmar.
+
+### 2.13f Resultados: variantes de montos (XGBoost, target B, validación por CUIT, sin macro; 2026-11-26)
+| Montos | Variables | AUC | PR-AUC | Captura top 10% | Mejor que principal (AUC) |
+|---|---|---|---|---|---|
+| principal (reales + ratios) | 41 | 0,805 | 0,308 | 42,0% | — |
+| solo nominales | 35 | 0,805 (+0,0002) | 0,308 | 42,1% | 16/19 meses |
+| solo reales | 35 | 0,804 (−0,0007) | 0,307 | 42,0% | 2/19 |
+| solo ratios/deciles | 34 | 0,798 (−0,0063) | 0,296 | 40,8% | 0/19 |
+- Cada variante tuvo su tuning propio (unas 4,8 h cada una).
+- **Nominal ≈ real ≈ principal** en la validación por CUIT. Es lo esperable: las métricas se calculan mes a mes y, dentro de un mes, el CER es el mismo para todos, así que deflactar no cambia el orden de los clientes. Además, el modelo vio todos los meses en train, así que puede "aprender" el nivel de precios de cada mes.
+- **Solo ratios pierde** (−0,006 de AUC, −1,2 puntos de captura, en los 19 meses): el tamaño de la deuda en pesos aporta información que los shares y deciles no capturan del todo.
+- **Error de diseño (detectado al terminar):** la decisión 2.4 decía que esta sensibilidad se hace con **validación OOT**, que es donde la inflación importa (en meses futuros los montos nominales quedan fuera del rango visto en train). Estas corridas se hicieron con validación por CUIT; sirven como referencia, pero la comparación relevante es la OOT (pendiente: 3 corridas de unas 2,5 h).
+
+### 2.13g Resultados: variantes de montos con validación OOT (XGBoost, target B, sin macro; 2026-11-27)
+| Montos (OOT) | AUC [IC 95%] | PR-AUC | Captura top 10% | Lift top 10% |
+|---|---|---|---|---|
+| principal (reales + ratios) | 0,787 [0,785; 0,790] | 0,271 | 39,0% | 3,9× |
+| solo nominales | 0,787 [0,785; 0,790] | 0,270 | 39,0% | 3,9× |
+| solo reales | 0,787 [0,785; 0,790] | 0,271 | 39,1% | 3,9× |
+| solo ratios/deciles | 0,780 [0,779; 0,783] | 0,258 | 37,8% | 3,8× |
+- Cada variante con su propio tuning. La de reales se cortó una vez por memoria del sistema (5 GB libres por otros programas) después del tuning y se terminó con `--reusar-tuning` sobre su propio tuning.
+- **Nominal = real = principal también fuera de tiempo.** Aun con 6 a 9 meses de inflación entre el final de train y el test, deflactar no mejora el modelo. Una explicación posible es que los montos pesan poco frente a las variables de conteo e indicadores (entidades, billeteras, meses en situación normal), y que el árbol usa los montos sobre todo para separar deudas chicas de grandes, una distinción que la inflación de unos meses no llega a borrar. Con un horizonte más largo o con más inflación, los nominales sí podrían degradarse.
+- **Solo ratios pierde también en OOT** (−0,0065 de AUC, −1,3 puntos de captura, en los 3 meses), igual que en la validación por CUIT en esos mismos meses (−0,007 / −1,5): el tamaño de la deuda en pesos aporta información propia.
+- **Conclusión:** se mantiene el conjunto principal (reales + ratios). Deflactar con CER no cambia los resultados, pero es lo correcto conceptualmente y protege frente a horizontes más largos; los ratios solos no alcanzan.
+
+### 2.13h Resultados: target A (t+2..t+4), XGBoost sin macro (2026-11-28)
+| Validación | Train | Test | AUC [IC 95%] | PR-AUC | Captura top 10% | Lift top 10% |
+|---|---|---|---|---|---|---|
+| por CUIT | 26,6M filas, t 202407–202604 | 6,65M filas, 22 meses, 6,52% positivos | 0,800 [0,799; 0,802] | 0,267 | 41,3% | 4,1× |
+| OOT | 19,7M filas, t 202407–202510 (16 meses) | 847 mil filas, 202602–202604, 5,86% positivos | 0,783 [0,780; 0,786] | 0,221 | 38,6% | 3,9× |
+- Tiempos: 7,2 h (CUIT) y 4,8 h (OOT). Tuning: por CUIT, la configuración de siempre (max_depth 6, lr 0,05; 828 árboles); en OOT, max_depth 4, lr 0,1, colsample 0,6, lambda 10 (1228 árboles).
+- **A vs B (por CUIT):** A discrimina casi igual (AUC 0,800 vs 0,805) pero tiene menos PR-AUC (0,267 vs 0,308), porque hay menos positivos (6,5% vs 7,5%) y la ventana es más corta: predecir en qué 3 meses cae el deterioro es más difícil que en 6. El lift es parecido (4,1× vs 4,2×).
+- **OOT vs CUIT en los mismos meses (mismas filas):** −0,005 de AUC, −0,007 de PR-AUC, −0,9 puntos de captura top 10%. Con 16 meses de train OOT (B tenía 10), la pérdida por validar en el tiempo también es chica: el modelo es estable.
+- Importancia (por CUIT): n_entidades_otras_t pesa todavía más que en B (38,8%), seguida de meses_consec_normal_sant_6m (10,8%), rango_edad_proxy (6,4%) y otras_tiene_billetera (5,6%).
+
+### 2.13i Resultados: target C (t+2..t+13) y ventana t+1 de B, XGBoost sin macro, validación por CUIT (2026-12-01)
+| Corrida | Train | Test | AUC [IC 95%] | PR-AUC | Captura top 10% | Lift top 10% |
+|---|---|---|---|---|---|---|
+| C (t+2..t+13) | 16,6M filas, t 202407–202507 | 4,15M filas, 13 meses, 13,35% positivos | 0,828 [0,827; 0,830] | 0,539 | 43,3% | 4,3× |
+| B_t1 (t+1..t+6) | 24,4M filas, t 202407–202602 | 6,09M filas, 20 meses, 6,54% positivos | 0,807 [0,805; 0,808] | 0,280 | 42,9% | 4,3× |
+- Tiempos: 4,6 h (C) y 6,5 h (B_t1). Tuning: C eligió la configuración de siempre (max_depth 6, lr 0,05; 881 árboles); B_t1, max_depth 4, lr 0,1, colsample 0,6, lambda 10 (1284 árboles). En los dos casos las 6 configuraciones quedan dentro de ±0,003 de PR-AUC.
+- **Target C:** discrimina mejor que A y B (AUC 0,828) y el PR-AUC casi duplica el de B, pero gran parte de esa suba es por la prevalencia (13,4%: el PR-AUC de un modelo al azar es igual a la prevalencia). El lift top 10% es parecido al de B (4,3× vs 4,2×). **Es una cota optimista:** C no tiene validación OOT (no quedan meses de train antes del hueco de 10 meses) y su test cubre solo 13 meses (202407–202507), todos en el mismo período que train. Por eso C queda como target secundario.
+- Importancia de C: cambia el orden. Primero otras_tiene_billetera (27,1%) y peor_sit_sistema_t (18,5%), después meses_consec_normal_sant_6m (11,4%) y n_entidades_otras_t (8,4%). A un año, la situación ya observada en el sistema y el uso de billeteras pesan más que la cantidad de entidades.
+- **Sensibilidad de la ventana (B_t1 vs B, los mismos 19 meses):** empezar la ventana en t+1 da **+0,0024 de AUC** (mejor en 18 de 19 meses) y **+0,9 puntos de captura top 10%** (mejor en 19 de 19), pero **−0,026 de PR-AUC**, porque la tasa de positivos baja de 7,5% a 6,5%. Correr la ventana a t+2 cuesta muy poco en capacidad de ordenar, y a cambio deja afuera las caídas de t+1, que ya no son accionables (ver 2.2). Se mantiene t+2.
+- Importancia de B_t1: n_entidades_otras_t (17,1%), otras_tiene_billetera (14,4%), n_entidades_total_t (12,5%), meses_consec_normal_sant_6m (9,8%).
+
+### 2.15 Alcance: el score es un ranking, no una PD (decidida 2026-12-01)
+- **Decisión:** el EWS se presenta como una herramienta para **ordenar** a los clientes por riesgo (lista de alertas del top X%), no como una estimación de la probabilidad de default (PD).
+- **Motivo:** el uso de un sistema de alerta temprana es priorizar a qué clientes mirar primero, y para eso alcanza con que el orden sea bueno (PR-AUC, captura, lift). Los modelos se entrenaron con `scale_pos_weight` / `class_weight="balanced"`, que mejora el aprendizaje de la clase minoritaria pero infla las probabilidades (la probabilidad media predicha es entre 2,9 y 5,9 veces la tasa observada, según el target). Ese desplazamiento no cambia el orden.
+- **Consecuencia:** los scores no se pueden leer como probabilidades ni usar para provisiones o capital. El Brier y el cociente probabilidad media / tasa se reportan solo como diagnóstico.
+- **Queda como línea futura** (ver sección 6): recalibrar con regresión isotónica o de Platt para obtener una PD.
+
+### 2.14 Métricas de evaluación con clases desbalanceadas (decidida 2026-11-22)
+- **Problema:** con 7,6% de positivos, el AUC no depende de la prevalencia y puede verse bien aunque la lista de alertas tenga muchos falsos positivos.
+- **Métricas principales:** PR-AUC (la base al azar es la prevalencia, ~0,076) y, para el top 5/10/20% de scores, **captura, precisión y lift**. Responden la pregunta operativa del EWS: si se revisa a los N clientes de peor score, cuántos problemas se encuentran.
+- **Métricas secundarias:** AUC y **Gini (= 2·AUC − 1)**. Son el estándar en riesgo de crédito y permiten comparar con la literatura.
+- **Calibración:** Brier y el cociente entre la probabilidad media predicha y la tasa observada (1 = calibrado). En la prueba con el 2% de los CUITs, XGBoost da 5,2: la probabilidad media predicha es ~5 veces la tasa real, por `scale_pos_weight`. El Brier (0,177) es peor que predecir la prevalencia para todos (~0,07). **Los scores ordenan bien, pero no son probabilidades.** Para usarlos como PD habría que recalibrarlos (por ejemplo, con regresión isotónica o Platt sobre una parte de train). Si el EWS solo usa el ranking, no hace falta.
+- **Implementación:** `04_modelado.py --solo-evaluar` carga el modelo guardado y recalcula las métricas de test sin reentrenar, conservando train, hiperparámetros y tiempos de la corrida original. Se verificó con el modelo de prueba del 2%: AUC y PR-AUC idénticos a la corrida original (0,7971 / 0,2907).
+
+### 2.16 Tablas finales (05_tablas_resultados.py, 2026-12-01)
+- Junta las 17 corridas finales (sin las de prueba) en `resultados/tablas/`: `tabla_corridas.csv` (una fila por corrida, métricas promedio por mes con IC 95%) y `comparaciones.csv` (14 pares de corridas), más `tablas.md` con coma decimal para pegar en la tesis. Solo lee métricas agregadas; no hay CUITs.
+- **Las comparaciones se calculan solo en los meses de test comunes** a las dos corridas (por ejemplo, OOT vs CUIT en los 3 meses de OOT), con la cantidad de meses en que gana cada una. Comparar los promedios de la tabla general mezclaría meses distintos.
+- Cuando las dos corridas tienen distinta tasa de positivos (ventana t+1 vs t+2), el PR-AUC se marca como no comparable.
+- En la logística, el train es el 25% de los CUITs (ver 2.11); por eso figura con 5,8M filas.
+
+### 2.17 Gráficos (06_graficos.py, 2026-12-01)
+- Cinco figuras en `resultados/graficos/` (PNG a 300 dpi para impresión y SVG), armadas solo con métricas agregadas:
+  1. **fig1_modelos_por_mes:** captura top 10%, PR-AUC y tasa de morosos por mes, para XGBoost, LightGBM y logística (B, CUIT). La tasa de morosos va en un panel aparte (no en un segundo eje) porque es la referencia del PR-AUC: buena parte de la forma de "campana" del PR-AUC sigue a la tasa, mientras que la captura es más estable.
+  2. **fig2_captura_por_corte:** captura en el top 5/10/20% por modelo, con la línea del azar (un score al azar captura el mismo % que el corte).
+  3. **fig3_oot_vs_cuit:** captura top 10% en los 3 meses de OOT, con las dos validaciones (A y B).
+  4. **fig4_sensibilidades:** diferencia de captura top 10% de cada comparación de 2.16, con los meses en que gana la alternativa.
+  5. **fig5_importancia:** las 15 variables con más ganancia del modelo principal.
+- Se eligió la **captura top 10%** como métrica de los gráficos porque es la más directa para el uso del EWS (qué parte de los morosos aparece en la lista de alertas) y, a diferencia del PR-AUC, es comparable entre corridas con distinta tasa de positivos.
+- Colores: paleta categórica validada para daltonismo (azul, naranja, verde agua) y, además del color, marcadores distintos y etiquetas directas, para que se lean en blanco y negro.
+- Requiere matplotlib (instalado el 2026-12-01).
+
+### 2.18 Interpretación con SHAP (07_shap.py, 2026-12-01)
+- **Método:** TreeSHAP exacto de XGBoost (`predict(pred_contribs=True)`; no hace falta el paquete shap) sobre el modelo principal (XGBoost, B, CUIT, sin macro), en una muestra del 2% de los CUITs de test: 115.893 filas, 8.162 CUITs, 7,68% positivos. Control: valor base + suma de SHAP = score en log-odds (error máximo 8e-6).
+- **Unidades:** log-odds (la escala interna del modelo). Un SHAP de +0,5 multiplica las chances de mora (odds) por e^0,5 ≈ 1,6 respecto del valor base, con el resto de las variables fijas. Por el `scale_pos_weight`, el nivel absoluto del score no es una PD (2.15), pero las diferencias entre clientes sí se interpretan.
+- **Solo se guardan agregados** (media de |SHAP| por variable y SHAP medio por tramo de valores); no se guardan filas, CUITs ni scores.
+- **Resultados** (media de |SHAP|, en log-odds):
+  - n_entidades_otras_t (0,40): el efecto más fuerte y casi lineal. Con 0 entidades fuera de Santander el aporte es −0,55; con 2, +0,29; con 5 o más, +0,94. Endeudarse en más lugares es la señal de riesgo principal.
+  - meses_consec_normal_sant_6m (0,30): efecto umbral. Con 6 meses seguidos en situación 1 el aporte es −0,24; con cualquier valor de 1 a 5, alrededor de +0,70. Lo que importa es si tuvo algún mes fuera de la situación normal en el último semestre, no cuántos.
+  - otras_tiene_billetera (0,23): tener deuda con una billetera o fintech suma +0,47 (−0,19 si no tiene). Lo mismo, más débil, con los proveedores no financieros (+0,29 / −0,14).
+  - rango_edad_proxy (0,22): los de 18 a 30 años suman +0,58 y los mayores de 65, −0,40.
+  - Montos: deudas altas con Santander suben el riesgo (sobre todo por encima de ~3.000 en términos reales). La variación de la deuda en 3 meses no es monótona: bajar mucho la deuda (−65%) reduce el riesgo (−0,38), y el máximo está en caídas leves (~−8%). dec_monto_otras_t3 (decil de la deuda en otras entidades hace 3 meses) va en sentido contrario al monto actual: dado el monto de hoy, haber debido mucho hace 3 meses baja el riesgo; lo riesgoso es que la deuda en otras entidades haya crecido.
+- **Cuidados al interpretar:** SHAP describe cómo usa el modelo cada variable, no relaciones causales. Cuando dos variables traen la misma información (monto_sant_t_real y log_monto_sant_real), el modelo reparte el crédito entre ellas, así que el peso de "monto con Santander" es la suma de las dos.
+- **Coincide con la importancia por ganancia** (fig5) en las cuatro primeras, salvo el orden de billetera y meses en situación normal.
+
 ## 3. Limitaciones
 
 1. **Target C sin validación fuera de tiempo.** Sus métricas son una cota superior optimista. Como referencia se usa la caída CUIT→OOT observada en A y B.
@@ -126,12 +277,18 @@ Regla general: todo lo que se aprende de los datos se ajusta **solo con train**,
 5. **Rezago de publicación.** Obliga a dejar fuera *t+1*, lo que reduce la ventana efectiva de predicción.
 6. **Series macro revisadas, no en tiempo real.** El BCRA revisa datos hacia atrás (por ejemplo, la tasa de consumo de 202608 pasó de 79,37 a 78,83 entre el 27/10 y el 18/11/2026). Se usan los valores revisados a la fecha de descarga, no los que el banco veía en cada momento. Los rezagos de publicación se infieren de solo dos descargas.
 7. **Huecos en las series del BCRA.** Faltan 202601 y 202609 en la situación de cartera del sistema y en BADLAR. Quedan vacíos, igual que las variaciones a 3 meses que dependen de esos meses.
+8. **La macro no generaliza fuera de tiempo.** Con 31 meses de historia (10 de train OOT para B) hay muy poca variación macro para aprender; su aporte en la validación por CUIT desaparece en OOT (2.13d). Un panel más largo, con un ciclo completo, podría cambiar este resultado.
+9. **Variables demográficas inferidas.** rango_edad_proxy y sexo_proxy se infieren del CUIT (no son datos declarados) y la edad es la cuarta variable en peso según SHAP (2.18). Usar edad o sexo en decisiones de crédito puede tener límites legales o de política del banco (trato no discriminatorio). En un EWS que solo prioriza revisiones el riesgo es menor, pero conviene mostrar cuánto se pierde sin ellas antes de llevarlo a producción. **Resultado de la sensibilidad (2026-12-02):** sin edad ni sexo (39 variables, `--sin-demograficas`), el modelo pierde en los 19 meses: AUC 0,796 vs 0,805 (−0,009), PR-AUC 0,297 vs 0,308 (−0,012), captura top 10% 41,0% vs 42,0% (−1,0 pts), lift 4,10× vs 4,20×. La pérdida es chica (del orden de validar fuera de tiempo) y el modelo sigue muy por encima de la logística (−4,3 pts). Las demás variables no cambian de orden (entidades en otras instituciones 36%, billetera 13%, meses en situación normal 12%). **Conclusión:** el modelo no depende de los atributos demográficos; si el banco no puede usarlos, la versión sin ellos es una alternativa viable con un costo de ~1 punto de captura. En la tesis se mantiene el modelo principal con ellas y se reporta esta versión.
 
 ---
 
 ## 4. Complicaciones técnicas
 
 1. **Memoria.** El panel tiene aprox. 35M de filas. La versión original de 03_split.py se quedaba sin memoria al unir aprox. 48 variables macro float64, así que se reescribió para procesar por row group. La corrida de 02 llegó a un pico de 18,2 de 19,1 GB, por eso los cambios de las dudas 1 a 3 se implementan en **una única** recorrida de 02.
+   - **Memoria en 04_modelado.py (2026-11-20):** la primera corrida completa de XGBoost se cortó por falta de memoria del sistema durante la búsqueda de hiperparámetros. En ese momento estaban en memoria todo train y, además, la muestra de tuning, y el lector de parquet leía bloques por adelantado. La PC tiene 16 GB y unos 8 GB libres. Cambios (sin efecto en los resultados: la prueba con 20% dio idéntico): (1) la muestra de tuning se carga sola y se libera antes de cargar todo train; (2) lectura de a un bloque y conversión Arrow→pandas sin copia doble; (3) se descartan las columnas que no son variables en lugar de copiar `tr[features]`. Pico con 20% de los CUITs: de 5,0 a 3,8 GB.
+   - **Segundo corte (2026-11-21, 00:10):** con esos cambios el tuning terminó entero (6 configuraciones, unas 4,5 h; PR-AUC entre 0,318 y 0,323), pero la corrida se cortó al armar la matriz de entrenamiento final. Mediciones con todo train (23,2M filas): cargar la tabla llega a 5,4 GB de pico para 2,8 GB de datos (el lector de parquet y el asignador de Arrow retienen memoria), y armar el `QuantileDMatrix` desde esa tabla supera los 8,2 GB. Leer de a bloques con un iterador tampoco alcanzó (XGBoost recorre los datos 4 veces y la memoria crece en cada pasada: ~7,8 GB). **Solución:** XGBoost en **memoria externa** (`ExtMemQuantileDMatrix`): las páginas ya discretizadas van a una carpeta temporal en disco que se borra al terminar. Pico con todo train: 3,4 GB. Costo: más lento (~14 s por árbol, ~3 h para 783 árboles). Resultados idénticos en la prueba con 2%. Se agregó `--reusar-tuning` para no repetir la búsqueda ya hecha.
+   - **LightGBM con todo train (2026-11-22):** tenía el mismo problema (armaba su `Dataset` desde la tabla en memoria). Ahora train se escribe de a bloques a un archivo binario float32 en una carpeta temporal y se abre como *memory-map*: el sistema operativo lo lee del disco a demanda y LightGBM arma su matriz discretizada a partir de ahí. Las categóricas van como su código (con las categorías fijas en todo el script) y se predice con la misma codificación. Prueba con 2%: resultados idénticos a la versión anterior. Pico con 30% de train: 3,6 GB (incluye páginas del archivo, que el sistema puede liberar). Falta medir con todo train.
+   - **LightGBM cortado por memoria con todo train (2026-11-25):** el tuning terminó y quedó guardado, pero el entrenamiento final se cortó. Medición: al armar el `Dataset` desde el *memory-map*, el sistema contaba como ocupadas las páginas leídas del archivo (3,8 GB) y la memoria libre bajaba a 2,9 GB; al entrenar, el modo de histogramas por filas duplicaba los datos discretizados y bajaba a 2,4 GB. **Solución:** (a) LightGBM lee el archivo de a tramos con lecturas comunes (`lgb.Sequence`), sin *memory-map*; (b) el `Dataset` se construye antes de entrenar y se cierra el archivo; (c) `force_col_wise=True` en el modelo final (histogramas por columna; es solo una forma de cálculo). Pico del proceso: de 7,0 GB a 3,6 GB; mínimo libre: de 2,4 a 5,5 GB. Además es más rápido (1,6 s por árbol en vez de 2,5). Prueba con 2% y macro: AUC 0,7986 y PR-AUC 0,2959 (antes 0,7991 / 0,2945); la pequeña diferencia viene de que la muestra de filas con que LightGBM elige los cortes de cada variable es otra.
 2. **Dos archivos 24DSF.** Se combinaron dos archivos superpuestos (corrimiento de 7 meses). Se verificó una coincidencia del 100% en el solapamiento.
 4. **Problemas de calidad en macro_bcra.csv** (detectados el 2026-11-17, sin corregir todavía):
    - Los datos no publicados quedan en **0 en vez de vacío (NaN)**. Ejemplos: 202609 en casi todas las series y **202601 en las series de situación de cartera (din1)**. Eso corrompe var_mora3plus_1m/3m y var_sit2_1m/3m en 202601-202604 (por ejemplo, -5,3 y luego +6,1 puntos).
@@ -146,4 +303,9 @@ Regla general: todo lo que se aprende de los datos se ajusta **solo con train**,
 
 ## 5. Dudas abiertas
 
-- La regresión logística sobre ~28M de filas puede no entrar en memoria. Si pasa, se decidirá si se entrena sobre una muestra de train (por CUIT).
+---
+
+## 6. Líneas futuras (trabajo que queda fuera del alcance)
+
+1. **Recalibración y cálculo de PD** (decidido 2026-12-01 dejarlo afuera, ver 2.15). Ajustar sobre una parte de los datos que no se use para entrenar (por ejemplo, un tramo temporal posterior al train) una **regresión isotónica** (no paramétrica, solo exige que la relación sea monótona; necesita muchos datos, que acá sobran) o **Platt scaling** (una logística sobre el score; más estable pero supone una forma en S). Se evaluaría con el Brier, el cociente probabilidad media / tasa (objetivo 1) y curvas de confiabilidad por mes. Como la tasa de morosidad cambia en el tiempo, la calibración habría que revisarla periódicamente. Con una PD calibrada, el score se podría usar para estimar pérdidas esperadas o provisiones.
+
