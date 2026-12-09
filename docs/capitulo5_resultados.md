@@ -385,3 +385,49 @@ El orden de las variables según SHAP coincide con el de la importancia por gana
 ### Cómo leer estos resultados
 
 SHAP describe **cómo usa el modelo cada variable**, no relaciones causales. Que tener deuda con una billetera virtual sume riesgo no implica que endeudarse con una billetera cause la mora: indica que, entre clientes por lo demás parecidos, quienes tienen ese tipo de deuda caen en mora con más frecuencia. Para el uso del sistema de alertas, esta lectura es suficiente: permite explicar por qué un cliente aparece en la lista (por ejemplo, "tiene deuda con cinco entidades y con una billetera virtual, y tuvo un mes en situación 2 en el semestre"), lo que facilita la revisión por parte de los analistas de riesgo y compensa en parte la menor transparencia del *boosting* frente a una regresión.
+
+---
+
+## 5.8 Limitaciones de los resultados
+
+Los resultados de este capítulo deben leerse teniendo en cuenta las siguientes limitaciones. Se agrupan según el aspecto que afectan.
+
+### Sobre los datos
+
+- **Historia corta.** El panel cubre 31 meses. Una vez aplicadas las ventanas del target y la historia mínima de 6 meses, quedan 19 meses de scoring para B y solo 10 meses de entrenamiento en la validación fuera de tiempo. Esto limita la evaluación temporal a tres meses de test, impide validar fuera de tiempo el target C y no alcanza para observar un ciclo económico completo [limitaciones 1, 2].
+- **Granularidad de la Central de Deudores.** La información es mensual y clasifica a cada deudor por situación, no por días de atraso. La mora de "60 días o más" del target B se aproxima con dos meses consecutivos en situación 2 o peor; no se conoce la fecha exacta del incumplimiento [limitación 4].
+- **Rezago de publicación.** Como la Central del mes *t* se publica hacia fines de *t+1*, las caídas en ese primer mes no son anticipables y la ventana efectiva de predicción se acorta un mes (sección 5.6) [limitación 5].
+- **Inflación.** Los montos se deflactan con el CER, que es una aproximación al nivel general de precios. Los resultados no cambiaron entre montos nominales y reales, pero el período analizado no permite saber qué pasaría con más inflación o con horizontes más largos (sección 5.6) [limitación 3].
+- **Población acotada.** El estudio incluye solo a personas humanas argentinas, mayores de edad, con deuda en Santander. Quedan afuera las personas jurídicas, los extranjeros y los clientes del banco sin financiamiento. Los resultados no deben extrapolarse a esos grupos.
+
+### Sobre el diseño de la evaluación
+
+- **La validación por CUIT es algo optimista.** Las cifras principales del capítulo provienen de esta validación, que evalúa en meses que el modelo vio durante el entrenamiento. La validación fuera de tiempo indica una pérdida de alrededor de un punto de captura, pero se basa solo en tres meses de test (sección 5.4).
+- **El target C no es comparable en igualdad de condiciones.** Se entrenó con menos meses, abarca una sola fase del ciclo de morosidad, incluye clientes que ya están en situación 2 y no tiene validación fuera de tiempo. Sus resultados son una cota optimista (sección 5.5) [limitación 1].
+- **Variables macroeconómicas.** El resultado de que la macro no aporta está condicionado a la historia disponible, y las series se tomaron con sus valores revisados, no con los que el banco veía en cada momento [limitaciones 6, 7, 8].
+- **Recursos de cómputo.** Por limitaciones de memoria y tiempo, la búsqueda de hiperparámetros se limitó a 6 configuraciones sobre el 20% de los clientes de entrenamiento, la regresión logística se entrenó con el 25% de los clientes y el análisis SHAP se hizo sobre el 2% de los clientes de test. Las pruebas realizadas indican que estas restricciones no cambian las conclusiones: las configuraciones de hiperparámetros probadas dan resultados casi idénticos entre sí, y ni XGBoost ni la logística mejoran con más datos a partir de esos volúmenes (sección 5.3) [2.11].
+
+### Sobre el uso del score
+
+- **El score es un ranking, no una probabilidad.** Por la ponderación de la clase minoritaria en el entrenamiento, el score medio es unas 5 veces la tasa de morosos observada. Sirve para priorizar clientes, pero no para estimar pérdidas esperadas, provisiones o capital (sección 5.1) [2.15].
+- **Variables demográficas inferidas.** La edad y el sexo no son datos declarados, sino que se infieren del CUIT, y su uso plantea cuestiones de trato equitativo que el banco debería evaluar. El modelo sin ellas pierde alrededor de un punto de captura (sección 5.6) [limitación 9].
+- **Interpretación no causal.** Los resultados de SHAP describen cómo usa el modelo cada variable, no los mecanismos que causan la mora (sección 5.7).
+- **Efecto de las acciones del banco.** El modelo aprende de la historia observada, que ya incluye las gestiones de cobranza y las decisiones comerciales que el banco tomó en su momento. No se puede medir cuántas de las caídas detectadas se habrían evitado actuando sobre la lista de alertas: eso requeriría un diseño experimental o datos de las acciones de gestión, que no están disponibles.
+
+---
+
+## 5.9 Síntesis
+
+Este capítulo evaluó un sistema de alerta temprana que, a partir de la Central de Deudores del BCRA, ordena a los clientes de Santander en situación normal según su riesgo de caer en mora en los meses siguientes. Los resultados permiten extraer cinco conclusiones.
+
+**Primero, el modelo concentra a los futuros morosos en una lista corta.** El 10% de los clientes con mayor score incluye al 42% de los que caerán en mora en los seis meses siguientes, 4,2 veces más que una selección al azar. De cada 100 alertas, unas 32 corresponden a clientes que efectivamente caen en mora, contra 7,6 si las alertas se eligieran al azar (sección 5.2).
+
+**Segundo, el desempeño es estable en el tiempo.** La captura del top 10% se mantuvo entre el 40% y el 43% en los 19 meses evaluados, aunque la tasa de morosos del panel se duplicó y luego empezó a bajar. Entrenado solo con datos del pasado y evaluado en meses que no vio, el modelo pierde alrededor de un punto de captura (secciones 5.2 y 5.4).
+
+**Tercero, el *boosting* supera a la regresión logística en todos los meses.** XGBoost captura 4,3 puntos más de morosos en el top 10% que la regresión logística, el modelo tradicional en *credit scoring*, y la diferencia se repite en los 19 meses. La ventaja se explica porque varias de las variables más importantes actúan con umbrales que un modelo lineal no capta. XGBoost y LightGBM son equivalentes, por lo que el resultado no depende de la implementación (sección 5.3).
+
+**Cuarto, las decisiones de diseño no condicionan los resultados.** Agregar variables macroeconómicas, cambiar la forma de medir los montos, mover el inicio de la ventana o quitar la edad y el sexo cambian la captura en 1,3 puntos o menos. Los tres horizontes de predicción ordenan a los clientes de forma parecida, y el target B ofrece el mejor equilibrio entre anticipación y posibilidad de validación (secciones 5.5 y 5.6).
+
+**Quinto, la mitad de la señal está fuera del banco.** La variable más importante es la cantidad de entidades con las que el cliente tiene deuda fuera de Santander, y en conjunto la información sobre el resto del sistema financiero —incluido el endeudamiento con billeteras virtuales y proveedores no financieros— explica la mitad de lo que el modelo usa para ordenar. Este resultado justifica el uso de la Central de Deudores: un sistema de alerta basado solo en la cartera propia perdería precisamente la información que anticipa el deterioro (sección 5.7).
+
+En conjunto, los resultados muestran que la información pública del BCRA permite construir un sistema de alerta temprana útil para priorizar la gestión preventiva de la cartera. El alcance del trabajo deja abiertas varias líneas de continuidad, que se desarrollan en la sección 6.x: recalibrar el score para obtener una probabilidad de default, reevaluar las variables macroeconómicas y el target C con un panel más largo que abarque un ciclo completo, y medir el efecto de las acciones del banco sobre los clientes alertados.
