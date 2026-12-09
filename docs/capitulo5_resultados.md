@@ -272,3 +272,63 @@ B queda como target principal por el equilibrio entre anticipación, accionabili
 - **En uso real**, el mismo hueco se traduce en un costo operativo: un modelo para C siempre se entrenaría con datos de al menos un año de antigüedad, mientras que uno para B usa datos de seis meses atrás.
 
 A y C quedan como **sensibilidades**: muestran que la capacidad del modelo no depende de un horizonte particular y que la elección de B no está inflando los resultados.
+
+---
+
+## 5.6 Sensibilidades
+
+Esta sección revisa si las principales decisiones de diseño condicionan los resultados. En cada caso se entrenó una variante del modelo principal que cambia una sola decisión, con su propio ajuste de hiperparámetros, y se la comparó con el modelo principal **en los mismos meses y clientes de test**. Se reporta la diferencia promedio por mes y en cuántos meses gana la alternativa: una diferencia chica pero que se repite en todos los meses es sistemática, aunque su magnitud no tenga relevancia práctica.
+
+**Tabla 5.5.** Diferencia de cada variante contra el modelo principal (XGBoost, target B, sin macro), en los meses de test comunes. Entre paréntesis, meses en que la variante supera al principal.
+
+| Decisión | Variante | Validación | Meses | Δ captura top 10% | Δ lift top 10% | Δ PR-AUC | Δ AUC |
+|---|---|---|---|---|---|---|---|
+| Variables macro | Con macro | CUIT | 19 | +0,6 pts (19/19) | +0,06 | +0,006 (19/19) | +0,0025 (19/19) |
+| | Con macro | OOT | 3 | +0,2 pts (3/3) | +0,02 | +0,003 (3/3) | +0,0001 (2/3) |
+| Medición de montos | Solo nominales | CUIT | 19 | +0,1 pts (11/19) | +0,01 | 0,000 (9/19) | +0,0002 (16/19) |
+| | Solo reales | CUIT | 19 | −0,1 pts (7/19) | −0,01 | −0,001 (2/19) | −0,0007 (2/19) |
+| | Solo ratios y deciles | CUIT | 19 | −1,2 pts (0/19) | −0,12 | −0,012 (0/19) | −0,0063 (0/19) |
+| | Solo nominales | OOT | 3 | 0,0 pts (1/3) | 0,00 | −0,001 (1/3) | +0,0004 (2/3) |
+| | Solo reales | OOT | 3 | 0,0 pts (3/3) | 0,00 | 0,000 (3/3) | −0,0001 (0/3) |
+| | Solo ratios y deciles | OOT | 3 | −1,3 pts (0/3) | −0,13 | −0,013 (0/3) | −0,0065 (0/3) |
+| Inicio de la ventana | *t+1* en lugar de *t+2* | CUIT | 19 | +0,9 pts (19/19) | +0,09 | −0,026 (0/19)¹ | +0,0024 (18/19) |
+| Variables demográficas | Sin edad ni sexo | CUIT | 19 | −1,0 pts (0/19) | −0,10 | −0,012 (0/19) | −0,0091 (0/19) |
+
+¹ *La variante tiene otra tasa de positivos (6,5% contra 7,6%), por lo que su PR-AUC no es comparable (sección 5.1).*
+
+**Figura 5.4.** Diferencia de captura del top 10% de cada alternativa contra su base (`fig4_sensibilidades`). Incluye también las comparaciones de modelos (sección 5.3) y de validación (sección 5.4), para dimensionar todas las diferencias en una misma escala.
+
+La Figura 5.4 resume el resultado general de la sección: **ninguna decisión de diseño mueve la captura más de 1,3 puntos**, una magnitud similar a la de validar fuera de tiempo y bastante menor que la diferencia entre el *boosting* y la regresión logística (4,3 puntos). Los resultados del capítulo no dependen de ninguna de estas elecciones en particular.
+
+### Variables macroeconómicas
+
+El modelo principal no usa variables macroeconómicas, aunque el diseño original las incluía. Se probaron diez series del BCRA —mora y situación 2 del sector privado y su variación, tasas de interés, tipo de cambio, crecimiento del crédito real y peso de los préstamos personales—, tomadas con el último dato publicado al momento de puntuar para no usar información futura [2.7].
+
+En la validación por CUIT, la macro suma 0,6 puntos de captura y gana en los 19 meses. Pero esa ganancia **prácticamente desaparece fuera de tiempo** (+0,2 puntos, +0,0001 de AUC). La interpretación es que, cuando el modelo ve los mismos meses en entrenamiento y en test, las variables macro funcionan en parte como un **identificador del mes**: le permiten ajustar el nivel de riesgo de cada período, algo que no se puede trasladar a meses que no vio.
+
+Hay además una razón estructural para que el aporte sea chico. Las series macro valen lo mismo para todos los clientes de un mes, de modo que por sí solas no pueden cambiar el orden dentro de la lista de alertas, que es lo que miden las métricas; solo pueden ayudar a través de interacciones con las variables del cliente. Y con 10 meses de entrenamiento en la validación OOT, cada serie toma apenas 10 valores distintos, muy poca variación para aprender esas interacciones.
+
+Por eso el modelo principal se armó **sin variables macro**: con el mismo desempeño fuera de tiempo, es más simple y no depende de la publicación de series externas [2.13d]. Este resultado no implica que el contexto macroeconómico sea irrelevante para el riesgo de crédito, sino que **con 31 meses de historia no hay variación macro suficiente para aprovecharlo**. Un panel que abarque un ciclo económico completo permitiría volver a evaluarlo (línea de trabajo futuro).
+
+### Medición de los montos de deuda
+
+Con inflación alta, los montos nominales de un mes no son comparables con los de otro. Por eso el modelo principal usa los montos **deflactados por el CER** (en pesos constantes) junto con **ratios y deciles** que son libres de inflación por construcción: la participación de Santander en la deuda total del cliente y la posición del cliente en la distribución de deuda de ese mes [2.4]. Se compararon tres alternativas: solo montos nominales, solo montos reales y solo ratios y deciles.
+
+- **Nominales, reales y principal dan lo mismo**, tanto en la validación por CUIT como fuera de tiempo (diferencias de una décima de punto o menos). Que deflactar no cambie nada en la validación por CUIT es esperable: dentro de un mismo mes el CER es igual para todos, y el orden entre clientes no cambia. Fuera de tiempo, en cambio, cabía esperar que los montos nominales se degradaran, porque entre el final del entrenamiento (202504) y los meses de test (202511 a 202601) pasaron entre 6 y 9 meses de inflación. No ocurrió. Una explicación posible es que los montos pesan poco frente a las variables de cantidad de entidades y de situación (sección 5.7), y que el modelo los usa sobre todo para separar deudas chicas de grandes, una distinción que unos meses de inflación no alcanzan a borrar.
+- **Los ratios y deciles solos pierden** 1,2 puntos de captura en la validación por CUIT y 1,3 fuera de tiempo, en todos los meses. El tamaño de la deuda en pesos aporta información que la posición relativa no reemplaza.²
+
+² *La pérdida no es pareja en el tiempo: es de 0,5 a 0,9 puntos en los meses de 2024 y crece hasta 1,5 a 1,8 puntos a fines de 2025. Con los datos disponibles no se pudo determinar la causa; una posibilidad es que, al calcularse los deciles dentro de cada mes, un mismo decil represente montos de deuda distintos a medida que cambia la distribución de la deuda. Se deja registrado como observación.*
+
+Se mantiene el conjunto principal (montos reales más ratios). No mejora los resultados frente a los montos nominales, pero es la opción conceptualmente correcta y debería ser más robusta en horizontes más largos o con más inflación que los observados en el panel.
+
+### Inicio de la ventana del target: *t+1* o *t+2*
+
+La Central de Deudores del mes *t* se publica hacia fines de *t+1*, que es cuando el banco puede puntuar a sus clientes. Un cliente que figura en situación 2 al cierre de *t+1* ya tenía una cuota vencida antes de ese momento: su caída no es algo que el sistema pueda anticipar. Por eso la ventana del target empieza en *t+2* [2.3]. Como sensibilidad, se entrenó el target B con la ventana corrida un mes antes (*t+1* a *t+6*).
+
+Con la ventana en *t+1* la captura sube 0,9 puntos y gana en los 19 meses. La mejora tiene una explicación directa: la variante incluye entre los positivos casos más fáciles de detectar, clientes cuyo deterioro ya estaba en curso al momento de puntuar. Es decir, **el modelo parece mejor porque se le pide anticipar menos**. Correr la ventana a *t+2* cuesta menos de un punto de captura y a cambio garantiza que todas las alertas correspondan a caídas que el banco todavía puede prevenir. Se mantiene *t+2*.
+
+### Variables demográficas
+
+El modelo usa dos variables inferidas del CUIT: un rango de edad (a partir del número de documento) y el sexo (a partir del prefijo). No son datos declarados por el cliente, y su uso en modelos de crédito plantea cuestiones de trato equitativo que el banco debería evaluar antes de llevar el modelo a producción. En Argentina, la Ley 23.592 de actos discriminatorios incluye el sexo entre los motivos protegidos (no menciona la edad); la Ley 24.240 de Defensa del Consumidor (art. 8 bis) obliga a los proveedores a garantizar un trato digno y equitativo, y las normas del BCRA sobre Protección de los Usuarios de Servicios Financieros reconocen el derecho a condiciones de trato equitativo **[CITA: verificar texto vigente de cada norma]**. Ninguna de estas normas regula de forma específica el uso de variables en modelos de *scoring*, y su aplicación a este caso excede el alcance de la tesis. En un sistema que solo prioriza revisiones, y no aprueba ni rechaza créditos, la cuestión es menos sensible; pero conviene saber cuánto depende el modelo de estas variables [limitación 9].
+
+Sin edad ni sexo, el modelo pierde **1,0 punto de captura** (41,0% contra 42,0%) y lo hace en los 19 meses, por lo que la pérdida es sistemática. Pero es chica, del orden de la que implica validar fuera de tiempo, y la versión sin estas variables sigue muy por encima de la regresión logística. Las demás variables mantienen su orden de importancia. **El modelo no depende de los atributos demográficos**: si el banco no pudiera usarlos, la versión sin ellos es una alternativa viable con un costo de alrededor de un punto de captura. En esta tesis se mantiene el modelo principal con ambas variables, y la sección 5.7 discute qué efecto tiene la edad en el score.
