@@ -332,3 +332,56 @@ Con la ventana en *t+1* la captura sube 0,9 puntos y gana en los 19 meses. La me
 El modelo usa dos variables inferidas del CUIT: un rango de edad (a partir del número de documento) y el sexo (a partir del prefijo). No son datos declarados por el cliente, y su uso en modelos de crédito plantea cuestiones de trato equitativo que el banco debería evaluar antes de llevar el modelo a producción. En Argentina, la Ley 23.592 de actos discriminatorios incluye el sexo entre los motivos protegidos (no menciona la edad); la Ley 24.240 de Defensa del Consumidor (art. 8 bis) obliga a los proveedores a garantizar un trato digno y equitativo, y las normas del BCRA sobre Protección de los Usuarios de Servicios Financieros reconocen el derecho a condiciones de trato equitativo **[CITA: verificar texto vigente de cada norma]**. Ninguna de estas normas regula de forma específica el uso de variables en modelos de *scoring*, y su aplicación a este caso excede el alcance de la tesis. En un sistema que solo prioriza revisiones, y no aprueba ni rechaza créditos, la cuestión es menos sensible; pero conviene saber cuánto depende el modelo de estas variables [limitación 9].
 
 Sin edad ni sexo, el modelo pierde **1,0 punto de captura** (41,0% contra 42,0%) y lo hace en los 19 meses, por lo que la pérdida es sistemática. Pero es chica, del orden de la que implica validar fuera de tiempo, y la versión sin estas variables sigue muy por encima de la regresión logística. Las demás variables mantienen su orden de importancia. **El modelo no depende de los atributos demográficos**: si el banco no pudiera usarlos, la versión sin ellos es una alternativa viable con un costo de alrededor de un punto de captura. En esta tesis se mantiene el modelo principal con ambas variables, y la sección 5.7 discute qué efecto tiene la edad en el score.
+
+---
+
+## 5.7 Qué variables explican el riesgo
+
+### Método: valores SHAP
+
+Un modelo de *boosting* combina cientos de árboles y no tiene coeficientes que se puedan leer directamente, como los de una regresión. Para entender qué aprendió se usaron los **valores SHAP** (*SHapley Additive exPlanations*) **[CITA: Lundberg y Lee, 2017; Lundberg et al., 2020]**. Para cada cliente y cada mes, SHAP reparte el score entre las variables: el score es igual a un valor base (el promedio del modelo) más la suma de los aportes de cada variable. Un aporte positivo indica que esa variable, con el valor que tiene ese cliente, empuja el score hacia la mora; uno negativo, hacia el cumplimiento.
+
+Los aportes están en **log-odds**, la escala interna del modelo. Para leerlos conviene recordar que una diferencia de aporte de *d* entre dos clientes equivale a multiplicar las chances (*odds*) de mora por *e^d*, con el resto de las variables iguales: una diferencia de 0,7 duplica las chances, y una de 1,1 las triplica. Como el score no está calibrado (sección 5.1), estas magnitudes sirven para comparar clientes entre sí, no para obtener probabilidades.
+
+Se calcularon los valores SHAP exactos para árboles (*TreeSHAP*) del modelo principal sobre una muestra del 2% de los clientes de test (115.893 filas de 8.162 clientes, con 7,7% de positivos). Se verificó que, en cada fila, el valor base más la suma de los aportes reproduce el score del modelo. Se reportan dos resúmenes:
+
+- **Importancia:** el promedio del valor absoluto del aporte de cada variable, que indica cuánto mueve el score en promedio, en cualquier dirección.
+- **Dependencia:** el aporte promedio según el valor de la variable, que muestra la forma del efecto.
+
+**Figura 5.5.** Importancia de cada variable según SHAP: las 15 principales, con el sentido del efecto (`fig6_shap_importancia`).
+
+**Figura 5.6.** Aporte al score según el valor de cada variable, para las 9 principales: aporte medio por tramo y banda entre los percentiles 10 y 90 (`fig7_shap_dependencia`).
+
+### Dónde está la información: dentro y fuera de Santander
+
+Si se agrupan las variables por su origen, **la mitad de la capacidad explicativa del modelo (50%) proviene de la relación del cliente con el resto del sistema financiero**: con cuántas entidades tiene deuda, de qué tipo y por cuánto. El comportamiento con Santander aporta el 37%; la edad y el sexo, el 10%; y la participación de Santander en la deuda total, el 3%.
+
+Este resultado es el argumento central para usar la Central de Deudores completa. Un modelo construido solo con los datos internos del banco perdería la variable más importante del modelo y la mitad de la información con la que ordena a los clientes. La señal de alerta temprana que aporta el BCRA es, precisamente, **lo que el banco no ve desde su propia cartera** [1].
+
+### Las variables principales
+
+**1. Cantidad de entidades con las que el cliente tiene deuda fuera de Santander.** Es la variable más importante y su efecto es casi lineal. Un cliente que solo tiene deuda con Santander (42% de los casos) recibe un aporte de −0,55; con una entidad más, −0,15; con dos, +0,29; y con cinco o más, +0,94. Entre el primer grupo y el último, las chances de mora se multiplican por 4,5. Endeudarse en muchos lugares a la vez es la señal de riesgo más fuerte que encuentra el modelo: puede reflejar necesidad de financiamiento, o el uso de una línea para cubrir otra **[CITA: literatura sobre sobreendeudamiento / *credit stacking*]**.
+
+**2. Meses seguidos en situación normal en Santander (últimos 6).** Tiene un efecto **umbral**. Los clientes con 6 meses seguidos en situación 1 (87%) reciben −0,24; los que tuvieron al menos un mes fuera de la situación normal en el semestre reciben alrededor de +0,70, sin importar si fueron uno o cinco meses. Lo que el modelo aprende es si hubo algún tropiezo reciente, no cuántos. Es la principal señal interna de Santander, y un ejemplo de la forma no lineal que la regresión logística no capta sin transformaciones (sección 5.3).
+
+**3. Deuda con billeteras virtuales y fintech.** Tener deuda con una billetera o una *fintech* (16% de los casos) suma +0,47; no tenerla, −0,19; las chances de mora se multiplican por 1,9. En la misma línea, y con menos fuerza, tener deuda con **proveedores no financieros de crédito** (19%) suma +0,29 contra −0,14. Son fuentes de crédito de acceso más rápido y con menores requisitos, a las que recurren con más frecuencia clientes con necesidades de liquidez o con menor acceso al crédito bancario **[CITA]**.
+
+**4. Edad.** Los clientes de 18 a 30 años suman +0,58; los de 30 a 50, prácticamente cero; los de 50 a 65, −0,30; y los mayores de 65, −0,40. Entre el grupo más joven y el mayor, las chances de mora difieren en un factor de 2,7. Es una variable inferida del número de documento, con las salvedades discutidas en la sección 5.6.
+
+**5. Montos y su evolución.** Las variables de monto tienen pesos individuales menores, pero en conjunto son relevantes. Cuando dos variables traen la misma información —el monto real con Santander y su logaritmo—, el modelo reparte el aporte entre ambas, así que su peso conjunto es la suma de las dos. Tres patrones se destacan:
+
+- **Deudas altas con Santander suben el riesgo.** El aporte es levemente negativo y estable hasta el séptimo decil de deuda, y crece en los tres deciles superiores, hasta +0,35 en el 10% de mayor deuda.
+- **Que la deuda con otras entidades haya crecido es una señal de riesgo.** Dado el monto actual, el decil de la deuda en otras entidades **tres meses antes** tiene un efecto negativo: haber debido mucho antes baja el riesgo (−0,27 en el decil 10) y haber debido poco o nada lo sube (+0,14 a +0,22). Leído en conjunto con el monto actual, lo que el modelo penaliza es el crecimiento reciente del endeudamiento fuera del banco.
+- **La variación de la deuda con Santander en tres meses no tiene un efecto monótono.** Las reducciones fuertes (más del 30%) bajan el riesgo, probablemente porque reflejan cancelaciones o pagos anticipados. El aporte más alto corresponde a reducciones leves, de alrededor del 8%, que podrían reflejar el pago de las cuotas sin cancelaciones adicionales; los aumentos tienen efectos chicos.
+
+### Variables sin efecto
+
+Siete variables tienen aporte nulo. Seis de ellas —la situación actual en Santander y en el sistema, la cantidad de entidades con deuda en situación 2 o peor y los indicadores de juicio— **valen lo mismo para toda la población del target B**, que por definición incluye solo a clientes en situación 1 en todo el sistema en el mes *t* (sección 5.5): su información ya está contenida en la definición de la población. La séptima, el indicador de tener deuda en otras entidades, es redundante con la cantidad de entidades (equivale a que esa cantidad sea mayor que cero), y el modelo usa directamente esta última. En el target C, que admite clientes en situación 2, la peor situación en el sistema pasa a ser la segunda variable más importante.
+
+### Consistencia con otras medidas de importancia
+
+El orden de las variables según SHAP coincide con el de la importancia por ganancia de XGBoost (anexo), que mide cuánto mejora el ajuste cada vez que un árbol usa la variable. Las cuatro primeras son las mismas en ambas medidas, solo con distinto orden entre la deuda con billeteras y los meses en situación normal. También coinciden con las de LightGBM y con las de la validación fuera de tiempo (sección 5.3), lo que indica que **el modelo aprende patrones estables** y no particularidades de una corrida.
+
+### Cómo leer estos resultados
+
+SHAP describe **cómo usa el modelo cada variable**, no relaciones causales. Que tener deuda con una billetera virtual sume riesgo no implica que endeudarse con una billetera cause la mora: indica que, entre clientes por lo demás parecidos, quienes tienen ese tipo de deuda caen en mora con más frecuencia. Para el uso del sistema de alertas, esta lectura es suficiente: permite explicar por qué un cliente aparece en la lista (por ejemplo, "tiene deuda con cinco entidades y con una billetera virtual, y tuvo un mes en situación 2 en el semestre"), lo que facilita la revisión por parte de los analistas de riesgo y compensa en parte la menor transparencia del *boosting* frente a una regresión.
