@@ -69,7 +69,7 @@ PARES = [
     ("Ventana: t+1 vs t+2 (B, CUIT)", PRINCIPAL, "xgboost_target_b_t1_cuit_principal_sinmacro"),
     ("Sin edad ni sexo vs con (B, CUIT)", PRINCIPAL, "xgboost_target_b_cuit_principal_sinmacro_sindemo"),
 ]
-METRICAS_COMP = ["auc", "pr_auc", "captura_top10", "lift_top10"]
+METRICAS_COMP = ["captura_top10", "lift_top10", "pr_auc", "auc"]   # principales primero (2.14)
 # Con distinta tasa de positivos, el PR-AUC y la precisión no son comparables entre
 # corridas (el PR-AUC de un modelo al azar es la tasa de positivos).
 PREVALENCIA_DISTINTA = 0.002
@@ -180,8 +180,8 @@ def md_corridas(df: pd.DataFrame) -> str:
 
 
 def md_comparaciones(df: pd.DataFrame) -> str:
-    cab = ["Comparación (alternativa vs base)", "Meses", "Δ AUC (gana)", "Δ PR-AUC (gana)",
-           "Δ captura top 10% (gana)", "Δ lift top 10%"]
+    cab = ["Comparación (alternativa vs base)", "Meses", "Δ captura top 10% (gana)",
+           "Δ lift top 10%", "Δ PR-AUC (gana)", "Δ AUC (gana)"]
     lineas = ["| " + " | ".join(cab) + " |", "|" + "---|" * len(cab)]
     for _, r in df.iterrows():
         n = r.meses_comunes
@@ -190,9 +190,9 @@ def md_comparaciones(df: pd.DataFrame) -> str:
             pr += " ¹"
         lineas.append("| " + " | ".join([
             r.comparacion, str(n),
-            f"{con_signo(r.dif_auc, 4)} ({r.meses_alt_gana_auc}/{n})", pr,
             f"{con_signo(r.dif_captura_top10, 1, True)} ({r.meses_alt_gana_captura_top10}/{n})",
-            con_signo(r.dif_lift_top10, 2)]) + " |")
+            con_signo(r.dif_lift_top10, 2), pr,
+            f"{con_signo(r.dif_auc, 4)} ({r.meses_alt_gana_auc}/{n})"]) + " |")
     lineas.append("")
     lineas.append("Diferencias promedio por mes, calculadas solo en los meses de test comunes a las dos "
                   "corridas; entre paréntesis, en cuántos meses la alternativa supera a la base.  ")

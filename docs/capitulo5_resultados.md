@@ -19,7 +19,7 @@ Por eso las métricas se ordenan en tres grupos [2.14]:
 - **Lift en el top X%:** cociente entre la precisión del top X% y la tasa de morosos (equivalentemente, captura / X). Indica cuántas veces más morosos encuentra el modelo que una selección al azar del mismo tamaño.
 - **PR-AUC (área bajo la curva precisión-recall):** resume la precisión en todos los cortes posibles. Su valor de referencia al azar es la prevalencia (~0,076), no 0,5 como el AUC, y por eso es más exigente con clases desbalanceadas.
 
-**Métricas secundarias:** el **AUC** y el **coeficiente de Gini** (Gini = 2·AUC − 1). Son el estándar en riesgo de crédito y se incluyen para comparar con la literatura **[CITA]**, pero no se usan para elegir entre modelos.
+**Métricas secundarias:** el **AUC** y el **coeficiente de Gini** (Gini = 2·AUC − 1). Son el estándar en riesgo de crédito y se incluyen para comparar con la literatura **[CITA]**. **El AUC no se usó para elegir modelos ni hiperparámetros**: los hiperparámetros se ajustaron maximizando el PR-AUC [2.11] y las comparaciones del capítulo se leen en captura, lift y PR-AUC. El AUC tiene, sin embargo, una propiedad útil que se aprovecha en algunos puntos: como no depende de la prevalencia, permite comparar el ordenamiento entre poblaciones con distinta tasa de morosos.
 
 **Diagnóstico de calibración:** el **puntaje de Brier** (error cuadrático medio entre el score y el resultado 0/1) y el **cociente entre el score medio y la tasa observada** (1 indicaría un score calibrado). Se reportan solo como diagnóstico, por la razón que se explica más abajo.
 
@@ -92,9 +92,9 @@ El PR-AUC, en cambio, varía mucho más: va de 0,188 en 202407 a 0,373 en 202507
 
 ### Robustez a la forma de agregar
 
-Las métricas por mes son la medida principal, pero el resultado no depende de esa elección. Si se juntan todas las filas de test en una sola evaluación, el AUC es 0,810 y la captura del top 10% es 43,0%, valores muy cercanos a los promedios mensuales.
+Las métricas por mes son la medida principal, pero el resultado no depende de esa elección. Si se juntan todas las filas de test en una sola evaluación, la captura del top 10% es 43,0% y el PR-AUC 0,320, valores muy cercanos a los promedios mensuales.
 
-Si se toma una sola fila al azar por cliente, el AUC es 0,815. En este caso el PR-AUC sube a 0,483, pero no por un mejor desempeño: la prevalencia se duplica (14,9%). Los clientes que caen en mora salen de la situación normal y aportan menos meses al panel que los buenos pagadores, por lo que pesan más cuando se toma un mes por cliente [2.11]. Este es un ejemplo concreto de por qué el PR-AUC no es comparable entre poblaciones con distinta tasa de morosos.
+Si se toma una sola fila al azar por cliente, el PR-AUC sube a 0,483, pero no por un mejor desempeño: la prevalencia se duplica (14,9%). Como en este caso cambia la tasa de morosos, la comparación justa es con el AUC, que no depende de ella: 0,815, prácticamente igual al de la evaluación por mes (0,805). Los clientes que caen en mora salen de la situación normal y aportan menos meses al panel que los buenos pagadores, por lo que pesan más cuando se toma un mes por cliente [2.11]. Este es un ejemplo concreto de por qué el PR-AUC no es comparable entre poblaciones con distinta tasa de morosos.
 
 ### Calibración
 
@@ -117,16 +117,18 @@ Los dos modelos de *boosting* ajustaron sus hiperparámetros con el mismo proced
 
 **Tabla 5.2.** Comparación de modelos (target B, validación por CUIT, sin macro). Media de los 19 meses de test; IC 95% por bootstrap por CUIT.
 
-| Modelo | PR-AUC [IC 95%] | Captura top 5 / 10 / 20% | Precisión top 10% | Lift top 10% | AUC [IC 95%] | Gini |
+| Modelo | Captura top 5 / 10 / 20% | Precisión top 10% | Lift top 10% | PR-AUC [IC 95%] | AUC [IC 95%] | Gini |
 |---|---|---|---|---|---|---|
-| XGBoost (principal) | 0,308 [0,306; 0,311] | 26,6% / 42,0% / 61,3% | 31,7% | 4,20× | 0,805 [0,803; 0,806] | 0,609 |
-| LightGBM | 0,310 [0,307; 0,312] | 26,7% / 42,1% / 61,4% | 31,8% | 4,21× | 0,805 [0,804; 0,806] | 0,610 |
-| Regresión logística | 0,261 [0,258; 0,263] | 23,3% / 37,8% / 56,8% | 28,5% | 3,78× | 0,778 [0,776; 0,779] | 0,555 |
+| XGBoost (principal) | 26,6% / 42,0% / 61,3% | 31,7% | 4,20× | 0,308 [0,306; 0,311] | 0,805 [0,803; 0,806] | 0,609 |
+| LightGBM | 26,7% / 42,1% / 61,4% | 31,8% | 4,21× | 0,310 [0,307; 0,312] | 0,805 [0,804; 0,806] | 0,610 |
+| Regresión logística | 23,3% / 37,8% / 56,8% | 28,5% | 3,78× | 0,261 [0,258; 0,263] | 0,778 [0,776; 0,779] | 0,555 |
 
-| Diferencia contra XGBoost (mismos 19 meses) | Δ PR-AUC | Δ captura top 10% | Δ AUC | Meses en que la alternativa gana (captura) |
+*Métricas principales a la izquierda; AUC y Gini, secundarias, a la derecha (sección 5.1).*
+
+| Diferencia contra XGBoost (mismos 19 meses) | Δ captura top 10% | Meses en que la alternativa gana (captura) | Δ PR-AUC | Δ AUC |
 |---|---|---|---|---|
-| LightGBM | +0,001 | +0,1 pts | +0,0005 | 16 de 19 |
-| Regresión logística | −0,048 | −4,3 pts | −0,027 | 0 de 19 |
+| LightGBM | +0,1 pts | 16 de 19 | +0,001 | +0,0005 |
+| Regresión logística | −4,3 pts | 0 de 19 | −0,048 | −0,027 |
 
 **Figura 5.2.** Captura del top 10%, PR-AUC y tasa de morosos por mes de scoring, para los tres modelos (`fig1_modelos_por_mes`).
 
@@ -134,7 +136,7 @@ Los dos modelos de *boosting* ajustaron sus hiperparámetros con el mismo proced
 
 ### XGBoost y LightGBM son equivalentes
 
-Las dos implementaciones de *boosting* dan resultados prácticamente idénticos. LightGBM supera a XGBoost por una décima de punto de captura y cinco diezmilésimas de AUC, con intervalos de confianza superpuestos. Aunque la ventaja es sistemática (LightGBM sale apenas mejor en 16 de los 19 meses en captura), su magnitud no tiene relevancia práctica: sobre una lista de 30.500 alertas mensuales, equivale a unas 20 alertas correctas más. En la Figura 5.2, las dos series no se distinguen.
+Las dos implementaciones de *boosting* dan resultados prácticamente idénticos. LightGBM supera a XGBoost por una décima de punto de captura y una milésima de PR-AUC, con intervalos de confianza superpuestos. Aunque la ventaja es sistemática (LightGBM sale apenas mejor en 16 de los 19 meses en captura), su magnitud no tiene relevancia práctica: sobre una lista de 30.500 alertas mensuales, equivale a unas 20 alertas correctas más. En la Figura 5.2, las dos series no se distinguen.
 
 Los dos modelos también coinciden en qué variables usan: las cuatro más importantes son las mismas y con pesos similares (sección 5.7). El resultado, por lo tanto, no depende de la implementación del *boosting*. Se mantiene XGBoost como modelo principal por ser el más difundido en la literatura de riesgo crediticio **[CITA]** [2.11].
 
@@ -177,14 +179,14 @@ Para que la comparación sea limpia, el test OOT usa **los mismos clientes** que
 
 **Tabla 5.3.** Validación fuera de tiempo contra validación por CUIT, en los mismos meses y clientes de test (XGBoost, sin macro). Media de los 3 meses.
 
-| Target | Validación | AUC | PR-AUC | Captura top 10% | Precisión top 10% | Lift top 10% |
+| Target | Validación | Captura top 10% | Precisión top 10% | Lift top 10% | PR-AUC | AUC |
 |---|---|---|---|---|---|---|
-| A | Por CUIT | 0,788 | 0,228 | 39,5% | 23,1% | 3,95× |
-| A | OOT | 0,783 | 0,221 | 38,6% | 22,6% | 3,86× |
-| A | **Diferencia** | **−0,0049** | **−0,007** | **−0,9 pts** | | |
-| B | Por CUIT | 0,793 | 0,285 | 40,4% | 29,6% | 4,04× |
-| B | OOT | 0,787 | 0,271 | 39,0% | 28,7% | 3,90× |
-| B | **Diferencia** | **−0,0065** | **−0,014** | **−1,3 pts** | | |
+| A | Por CUIT | 39,5% | 23,1% | 3,95× | 0,228 | 0,788 |
+| A | OOT | 38,6% | 22,6% | 3,86× | 0,221 | 0,783 |
+| A | **Diferencia** | **−0,9 pts** | −0,5 pts | −0,09 | **−0,007** | −0,0049 |
+| B | Por CUIT | 40,4% | 29,6% | 4,04× | 0,285 | 0,793 |
+| B | OOT | 39,0% | 28,7% | 3,90× | 0,271 | 0,787 |
+| B | **Diferencia** | **−1,3 pts** | −1,0 pts | −0,13 | **−0,014** | −0,0065 |
 
 *El modelo OOT pierde en los 3 meses, en todas las métricas, para los dos targets.*
 
