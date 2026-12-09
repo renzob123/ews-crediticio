@@ -30,7 +30,7 @@ sistema financiero** que aporta el BCRA.
 | Macro | Variables BCRA unidas por período en 03 | Contexto macroeconómico |
 
 ### 2.2 Targets
-Población: CUITs en situación 1 en *t*.
+Población: CUITs en situación 1 en todo el sistema en *t* para A y B; **para C, situación ≤ 2** (incluye clientes que ya tienen atrasos de 31-90 días; ver `02_construir_dataset.py`). Aclarado 2026-12-09 al redactar 5.5: la comparación de C con A/B no aísla el efecto del horizonte, porque cambian también la población y la severidad.
 
 | Target | Definición | Rol |
 |---|---|---|
@@ -222,6 +222,7 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - Tiempos: 4,6 h (C) y 6,5 h (B_t1). Tuning: C eligió la configuración de siempre (max_depth 6, lr 0,05; 881 árboles); B_t1, max_depth 4, lr 0,1, colsample 0,6, lambda 10 (1284 árboles). En los dos casos las 6 configuraciones quedan dentro de ±0,003 de PR-AUC.
 - **Target C:** discrimina mejor que A y B (AUC 0,828) y el PR-AUC casi duplica el de B, pero gran parte de esa suba es por la prevalencia (13,4%: el PR-AUC de un modelo al azar es igual a la prevalencia). El lift top 10% es parecido al de B (4,3× vs 4,2×). **Es una cota optimista:** C no tiene validación OOT (no quedan meses de train antes del hueco de 10 meses) y su test cubre solo 13 meses (202407–202507), todos en el mismo período que train. Por eso C queda como target secundario.
 - Importancia de C: cambia el orden. Primero otras_tiene_billetera (27,1%) y peor_sit_sistema_t (18,5%), después meses_consec_normal_sant_6m (11,4%) y n_entidades_otras_t (8,4%). A un año, la situación ya observada en el sistema y el uso de billeteras pesan más que la cantidad de entidades.
+- **C no está entrenado en igualdad de condiciones (señalado por el usuario 2026-12-09):** por la ventana de 12 meses y los 31 meses del panel, C solo etiqueta 13 meses *t* (202407–202507; 16,6M filas de train, −30% vs B), que cubren solo la fase de suba de la tasa de morosos, y no tiene OOT. Su comparación con A y B es indicativa: solo permite afirmar que alargar el horizonte no empeora el ordenamiento. Se explicita en 5.5.
 - **Sensibilidad de la ventana (B_t1 vs B, los mismos 19 meses):** empezar la ventana en t+1 da **+0,0024 de AUC** (mejor en 18 de 19 meses) y **+0,9 puntos de captura top 10%** (mejor en 19 de 19), pero **−0,026 de PR-AUC**, porque la tasa de positivos baja de 7,5% a 6,5%. Correr la ventana a t+2 cuesta muy poco en capacidad de ordenar, y a cambio deja afuera las caídas de t+1, que ya no son accionables (ver 2.2). Se mantiene t+2.
 - Importancia de B_t1: n_entidades_otras_t (17,1%), otras_tiene_billetera (14,4%), n_entidades_total_t (12,5%), meses_consec_normal_sant_6m (9,8%).
 

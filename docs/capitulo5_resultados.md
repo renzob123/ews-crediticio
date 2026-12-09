@@ -206,3 +206,69 @@ La comparación entre targets va en la misma dirección. El target A, con 16 mes
 Las cifras de las secciones 5.2 y 5.3 provienen de la validación por CUIT, que permite evaluar en 19 meses y obtener comparaciones más precisas entre modelos. Esta sección indica cómo leerlas: **para estimar el desempeño esperado en uso real, conviene descontarles alrededor de un punto de captura**. La conclusión de las comparaciones no cambia, porque las diferencias entre modelos se miden con la misma validación para todos.
 
 La validación OOT también se usó para controlar las sensibilidades más expuestas al paso del tiempo. Las variables macroeconómicas y las distintas formas de medir los montos se evaluaron con las dos validaciones (sección 5.6). En el caso de la macro, ese control resultó decisivo: la pequeña ganancia que mostraba en la validación por CUIT desaparece fuera de tiempo.
+
+---
+
+## 5.5 Horizonte de predicción: targets A, B y C
+
+### Qué cambia entre los tres targets
+
+Los tres targets responden preguntas parecidas con distinto horizonte y severidad [2.2, 2.3]. En todos los casos, la mora se mide en **cualquier entidad** del sistema, no solo en Santander.
+
+| Target | Población en *t* | Ventana | Definición de mora | Tasa de positivos (test) |
+|---|---|---|---|---|
+| A | Situación 1 en todo el sistema | *t+2* a *t+4* (3 meses) | Situación 2 o peor (más de 31 días de atraso) | 6,5% |
+| B (principal) | Situación 1 en todo el sistema | *t+2* a *t+7* (6 meses) | Situación 2 o peor durante dos meses consecutivos (~60 días o más) | 7,6% |
+| C | Situación 1 **o 2** en todo el sistema | *t+2* a *t+13* (12 meses) | Situación 3 o peor (más de 90 días de atraso) | 13,4% |
+
+C se diferencia de A y B en dos aspectos además del horizonte: exige un deterioro más grave (situación 3) y **admite a clientes que en *t* ya tienen atrasos de 31 a 90 días** (situación 2). Esta segunda diferencia es importante al comparar resultados, porque esos clientes ya muestran el problema en el momento de puntuarlos.
+
+Elegir el horizonte implica un compromiso. Un horizonte largo da más **anticipación** (más tiempo para que el banco actúe) y más casos positivos para aprender, pero la etiqueta tarda más en conocerse, por lo que el modelo siempre se entrena con datos más viejos y hay menos meses para validarlo. Un horizonte corto da etiquetas más rápidas y permite validar mejor, pero deja menos margen de acción.
+
+### Los tres modelos no se entrenaron en igualdad de condiciones
+
+La ventana de cada target determina cuántos meses del panel se pueden etiquetar. Una ventana más larga necesita más meses futuros observados, de modo que con un panel de 31 meses el target C pierde gran parte de la historia disponible [2.5, 2.10]:
+
+| Target | Meses *t* etiquetables | Filas de entrenamiento | Período cubierto | Validación fuera de tiempo |
+|---|---|---|---|---|
+| A | 22 | 26,6 M | 202407–202604 | Sí (16 meses de entrenamiento) |
+| B | 19 | 23,2 M | 202407–202601 | Sí (10 meses de entrenamiento) |
+| C | 13 | 16,6 M | 202407–202507 | No |
+
+Esto tiene tres consecuencias para la comparación:
+
+- **C se entrenó con menos datos y menos meses:** un 30% menos de filas que B y seis meses menos de historia.
+- **C solo conoce una fase del ciclo:** sus 13 meses corresponden al período en que la tasa de morosos del panel subía, mientras que A y B incluyen también meses en que ya bajaba. Un modelo que solo vio una fase puede no generalizar a la otra, y con estos datos no hay forma de comprobarlo.
+- **C no tiene validación fuera de tiempo:** su único control es la validación por CUIT, que es algo optimista (sección 5.4).
+
+Por eso los resultados de C no son comparables en igualdad de condiciones con los de A y B. Lo que la comparación sí permite afirmar es más acotado: con la información disponible, extender el horizonte a 12 meses no empeora la capacidad de ordenar del modelo. Un panel más largo permitiría entrenar C con más historia y validarlo fuera de tiempo, y queda como línea de trabajo futuro.
+
+### Resultados
+
+Como cada target tiene distinta cantidad de meses de test (A: 22, B: 19, C: 13), la comparación se hace sobre los **13 meses comunes** (202407 a 202507) para no mezclar períodos.
+
+**Tabla 5.4.** Desempeño según el horizonte (XGBoost, validación por CUIT, sin macro). Media de los 13 meses de test comunes a los tres targets; entre paréntesis, la validación fuera de tiempo (sección 5.4), cuando existe.
+
+| Target | Captura top 5 / 10 / 20% | Precisión top 10% | Lift top 10% | PR-AUC | PR-AUC / tasa | AUC | Tasa de positivos |
+|---|---|---|---|---|---|---|---|
+| A (3 meses) | 26,8% / 41,7% / 60,9% | 26,2% | 4,17× (OOT: 3,86×) | 0,264 | 4,2 | 0,802 | 6,3% |
+| B (6 meses) | 26,9% / 42,3% / 61,7% | 30,9% | 4,23× (OOT: 3,90×) | 0,304 | 4,2 | 0,806 | 7,3% |
+| C (12 meses) | 27,6% / 43,3% / 62,6% | 57,4% | 4,33× (sin OOT) | 0,539 | 4,1 | 0,828 | 13,3% |
+
+### Lectura: los tres horizontes ordenan de forma parecida
+
+A primera vista, el target C parece mucho mejor: su PR-AUC (0,539) casi duplica el de B (0,304) y su precisión en el top 10% es del 57%. Pero esa diferencia se debe casi por completo a la **tasa de positivos**, que en C es casi el doble. Como se explicó en la sección 5.1, el PR-AUC y la precisión suben con la prevalencia aunque el modelo no ordene mejor. Si se divide el PR-AUC por la tasa de positivos (es decir, cuántas veces supera al azar), los tres targets quedan prácticamente empatados: 4,2, 4,2 y 4,1.
+
+Las métricas que no dependen de la prevalencia cuentan una historia más moderada. La captura del top 10% crece con el horizonte, pero poco: 41,7% en A, 42,3% en B y 43,3% en C. El AUC sí sube más en C (0,828 contra 0,806), lo que indica que, a un año, el modelo ordena algo mejor al conjunto de la cartera, aunque esa mejora se concentra fuera del extremo de mayor riesgo que interesa al sistema de alertas. La ventaja de C en captura, además, no es pareja en el tiempo: es de 4,3 puntos en 202407 y se reduce a menos de medio punto desde fines de 2024.
+
+Que C resulte algo más fácil de predecir tiene dos explicaciones, que con estos datos no se pueden separar. La primera es el horizonte: para C basta con anticipar **si** el cliente se deteriora en algún momento del año siguiente, mientras que para A hay que acertar además que ocurra **en los próximos tres meses**. La segunda es la población: C incluye a clientes que en *t* ya están en situación 2, un grupo con una señal de riesgo evidente y que pesa mucho entre los positivos. Es coherente con esto que en C la variable más importante, después del uso de billeteras virtuales, sea la **peor situación del cliente en el sistema en *t***, mientras que en A y B, donde todos parten de situación 1, domina la cantidad de entidades con las que el cliente tiene deuda (sección 5.7). Por eso la comparación entre C y los otros dos targets no aísla el efecto del horizonte.
+
+### Por qué B es el target principal
+
+B queda como target principal por el equilibrio entre anticipación, accionabilidad y posibilidad de validación:
+
+- **Frente a A**, B ordena igual o apenas mejor (+0,6 puntos de captura, mejor en los 13 meses comunes), da el doble de horizonte para actuar y exige un deterioro más persistente (dos meses seguidos en situación 2 o peor), lo que reduce las alertas por atrasos puntuales que se regularizan solos.
+- **Frente a C**, la ventaja de C (+1,0 punto de captura) es chica, en parte se explica por incluir clientes que ya están en atraso, y se obtuvo con un modelo entrenado en condiciones distintas: menos meses, una sola fase del ciclo y sin validación fuera de tiempo. Con una ventana de 12 meses, el hueco entre entrenamiento y test sería de un año, y con los 31 meses disponibles no quedan meses para entrenar un modelo OOT [2.5]. Por eso los resultados de C deben leerse como una **cota optimista** y no como evidencia de que un horizonte más largo funcione mejor.
+- **En uso real**, el mismo hueco se traduce en un costo operativo: un modelo para C siempre se entrenaría con datos de al menos un año de antigüedad, mientras que uno para B usa datos de seis meses atrás.
+
+A y C quedan como **sensibilidades**: muestran que la capacidad del modelo no depende de un horizonte particular y que la elección de B no está inflando los resultados.
