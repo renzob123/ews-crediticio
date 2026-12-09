@@ -151,3 +151,56 @@ Esta ventaja tiene un costo: la regresión logística es más fácil de explicar
 ### La forma de las curvas en el tiempo
 
 La Figura 5.2 muestra además un patrón común a los tres modelos, que confirma lo señalado en las secciones 5.1 y 5.2. El PR-AUC dibuja una forma de campana: sube durante 2024, llega a un máximo a mediados de 2025 y luego baja. Esa forma sigue casi exactamente a la tasa de morosos del mes (panel inferior). La captura del top 10%, en cambio, se mueve en una franja de pocos puntos. Por eso la captura es la métrica que se usa para comparar corridas a lo largo del tiempo en el resto del capítulo: refleja la capacidad de ordenar del modelo sin mezclarla con los cambios en la morosidad del sistema.
+
+---
+
+## 5.4 Estabilidad en el tiempo: validación fuera de tiempo
+
+### Por qué la validación por CUIT no alcanza
+
+En la validación por CUIT, los clientes de test nunca aparecen en entrenamiento, pero los **meses** sí: el modelo se entrenó con otros clientes observados en los mismos 19 meses en que se lo evalúa. Así, puede aprovechar rasgos propios de cada momento (qué perfiles estaban cayendo en mora ese mes, qué entidades se expandían) que no estarían disponibles al usarlo de verdad. En la práctica, un modelo siempre se entrena con el pasado y se aplica a meses que no vio. Si el comportamiento de los deudores cambia con el tiempo, la validación por CUIT sobreestima el desempeño **[CITA: sobre validación temporal / *out-of-time* en credit scoring]**.
+
+Para medir ese efecto se repitió el entrenamiento con una **validación fuera de tiempo (OOT, *out-of-time*)**: el modelo se entrena con los primeros meses del panel y se evalúa en los últimos [2.9].
+
+### Cómo se arma la validación OOT
+
+La validación OOT reproduce lo que el banco tendría disponible en el momento de usar el modelo. Para el target B, la etiqueta de un mes *t* recién se conoce cuando se observa la Central de Deudores de *t+7*. Por lo tanto, al puntuar a los clientes del mes 202511, los últimos meses con etiqueta completa son los anteriores a 202505: 202504 es el último mes cuya ventana (202506 a 202511) ya se cerró. De ahí el **hueco** entre entrenamiento y test: no es una elección arbitraria, sino el tiempo que tarda en conocerse el resultado. Si no se dejara ese hueco, el modelo se entrenaría con etiquetas que en la realidad todavía no existen.
+
+| Target | Entrenamiento (meses *t*) | Hueco | Test (meses *t*) |
+|---|---|---|---|
+| A (t+2..t+4) | 202407–202510 (16 meses; 19,7 M filas) | 3 meses | 202602–202604 (847 mil filas) |
+| B (t+2..t+7) | 202407–202504 (10 meses; 12,3 M filas) | 6 meses | 202511–202601 (876 mil filas) |
+
+Para que la comparación sea limpia, el test OOT usa **los mismos clientes** que el test de la validación por CUIT (los que nunca aparecen en entrenamiento), en los tres últimos meses válidos de cada target. Así, las dos validaciones se comparan **sobre exactamente las mismas filas**, y la única diferencia es con qué datos se entrenó el modelo. El target C no tiene validación OOT, porque con 12 meses de ventana no quedan meses para entrenar [2.5].
+
+### Resultados
+
+**Tabla 5.3.** Validación fuera de tiempo contra validación por CUIT, en los mismos meses y clientes de test (XGBoost, sin macro). Media de los 3 meses.
+
+| Target | Validación | AUC | PR-AUC | Captura top 10% | Precisión top 10% | Lift top 10% |
+|---|---|---|---|---|---|---|
+| A | Por CUIT | 0,788 | 0,228 | 39,5% | 23,1% | 3,95× |
+| A | OOT | 0,783 | 0,221 | 38,6% | 22,6% | 3,86× |
+| A | **Diferencia** | **−0,0049** | **−0,007** | **−0,9 pts** | | |
+| B | Por CUIT | 0,793 | 0,285 | 40,4% | 29,6% | 4,04× |
+| B | OOT | 0,787 | 0,271 | 39,0% | 28,7% | 3,90× |
+| B | **Diferencia** | **−0,0065** | **−0,014** | **−1,3 pts** | | |
+
+*El modelo OOT pierde en los 3 meses, en todas las métricas, para los dos targets.*
+
+**Figura 5.3.** Captura del top 10% en los meses de test OOT, con las dos validaciones, para los targets A y B (`fig3_oot_vs_cuit`).
+
+Entrenado solo con el pasado, el modelo **pierde alrededor de un punto de captura**: 0,9 puntos en el target A y 1,3 en el B. La pérdida es sistemática, porque se repite en los tres meses y en todas las métricas, lo que confirma que la validación por CUIT es algo optimista. Pero su magnitud es chica: el modelo OOT sigue capturando el 39% de los morosos en el top 10%, casi cuatro veces más que una selección al azar.
+
+La pérdida es todavía más chica si se tiene en cuenta que el modelo OOT trabaja en condiciones más exigentes que las de un uso real:
+
+- **Menos historia:** en el target B, el modelo OOT se entrenó con 10 meses y 12,3 millones de filas, cerca de la mitad que el modelo por CUIT. Una parte de la pérdida se debe a tener menos datos, y no solo al paso del tiempo.
+- **Un período distinto:** se entrenó con meses en que la tasa de morosos del panel subía (de 4,5% en 202407 a 8,8% en 202504) y se evaluó en meses en que ya bajaba (de 7,6% a 7,0%). Aun así, el ordenamiento se sostiene.
+
+La comparación entre targets va en la misma dirección. El target A, con 16 meses de entrenamiento y un hueco de 3, pierde menos (0,9 puntos) que el B, con 10 meses y un hueco de 6 (1,3 puntos). Con solo dos casos no se puede separar el efecto de la cantidad de historia del de la distancia entre entrenamiento y test, pero ambos sugieren que la pérdida debería achicarse a medida que el panel acumule más meses.
+
+### Consecuencias para la lectura del capítulo
+
+Las cifras de las secciones 5.2 y 5.3 provienen de la validación por CUIT, que permite evaluar en 19 meses y obtener comparaciones más precisas entre modelos. Esta sección indica cómo leerlas: **para estimar el desempeño esperado en uso real, conviene descontarles alrededor de un punto de captura**. La conclusión de las comparaciones no cambia, porque las diferencias entre modelos se miden con la misma validación para todos.
+
+La validación OOT también se usó para controlar las sensibilidades más expuestas al paso del tiempo. Las variables macroeconómicas y las distintas formas de medir los montos se evaluaron con las dos validaciones (sección 5.6). En el caso de la macro, ese control resultó decisivo: la pequeña ganancia que mostraba en la validación por CUIT desaparece fuera de tiempo.
