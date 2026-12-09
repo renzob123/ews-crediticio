@@ -177,6 +177,9 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - **Logística sin macro** (base, 25% de los CUITs de train): AUC 0,778; Gini 0,555; PR-AUC 0,261; captura top 10% 37,8%; lift 3,8×. Igual que con macro (+0,0002 de AUC con macro): en la logística, la macro tampoco aporta.
 - **XGBoost vs logística (ambos sin macro):** +0,027 de AUC, +0,048 de PR-AUC, +4,3 puntos de captura top 10%; XGBoost gana en los 19 meses.
 
+- **¿La brecha con la logística se debe a que entrenó con menos datos? (2026-12-08):** no. En las corridas de prueba con submuestras (con macro, test = 20% de los CUITs de test), XGBoost con el 20% de los CUITs de train (4,6M filas) da AUC 0,807, PR-AUC 0,310 y captura top 10% 42,4%, igual que con todos los datos; la logística con el 5% (1,2M filas) da AUC 0,780 y captura 38,0%, igual que con el 25%. Ninguno mejora con más datos a partir de ese volumen. Se reporta como nota al pie en 5.3.
+- **Evolución de la brecha (2026-12-08):** XGBoost − logística en captura top 10% va de 3,2 a 4,4 pts hasta 202506 y se amplía hasta 5,5 pts en 202601 (la captura de la logística cae de 38,9% a 34,7%; XGBoost se mantiene > 40%). Se presenta como hipótesis (cambio en el perfil de los que caen cuando la morosidad empieza a bajar), sin confirmar.
+
 ### 2.13f Resultados: variantes de montos (XGBoost, target B, validación por CUIT, sin macro; 2026-11-26)
 | Montos | Variables | AUC | PR-AUC | Captura top 10% | Mejor que principal (AUC) |
 |---|---|---|---|---|---|

@@ -99,3 +99,55 @@ Si se toma una sola fila al azar por cliente, el AUC es 0,815. En este caso el P
 ### Calibración
 
 El puntaje de Brier es 0,174, peor que el de un predictor que asignara a todos la tasa promedio (0,070), y el score medio es 5,2 veces la tasa observada. Como se explicó en la sección 5.1, esto es consecuencia de la ponderación de la clase minoritaria en el entrenamiento y no afecta al ordenamiento. Confirma que el score debe usarse como ranking y no como probabilidad.
+
+---
+
+## 5.3 Comparación de modelos
+
+### Qué se compara
+
+El modelo principal se comparó con dos alternativas, entrenadas con las mismas 41 variables, el mismo target (B), la misma validación por CUIT y evaluadas en los mismos clientes y meses de test:
+
+- **LightGBM**, otra implementación de *gradient boosting*. Construye los árboles de otra manera (crece hoja por hoja en lugar de nivel por nivel), pero pertenece a la misma familia de modelos. Se incluye para comprobar si el resultado depende de la implementación elegida.
+- **Regresión logística**, el modelo de referencia en *credit scoring* **[CITA: Thomas, Edelman y Crook; Siddiqi]**. Supone que cada variable aporta al riesgo de forma lineal y aditiva (en log-odds), salvo por las transformaciones que se le hagan a mano. Se preprocesaron los datos como es habitual: logaritmo de los montos, recorte de valores extremos, imputación de faltantes con un indicador, estandarización y codificación *one-hot* de las variables categóricas [2.11].
+
+Los dos modelos de *boosting* ajustaron sus hiperparámetros con el mismo procedimiento: búsqueda aleatoria con validación cruzada agrupada por CUIT y PR-AUC como criterio [2.11]. La regresión logística no requiere ajuste relevante con este volumen de datos. Por limitaciones de memoria, se entrenó con el 25% de los clientes de entrenamiento (5,8 millones de filas)¹.
+
+### Resultados
+
+**Tabla 5.2.** Comparación de modelos (target B, validación por CUIT, sin macro). Media de los 19 meses de test; IC 95% por bootstrap por CUIT.
+
+| Modelo | PR-AUC [IC 95%] | Captura top 5 / 10 / 20% | Precisión top 10% | Lift top 10% | AUC [IC 95%] | Gini |
+|---|---|---|---|---|---|---|
+| XGBoost (principal) | 0,308 [0,306; 0,311] | 26,6% / 42,0% / 61,3% | 31,7% | 4,20× | 0,805 [0,803; 0,806] | 0,609 |
+| LightGBM | 0,310 [0,307; 0,312] | 26,7% / 42,1% / 61,4% | 31,8% | 4,21× | 0,805 [0,804; 0,806] | 0,610 |
+| Regresión logística | 0,261 [0,258; 0,263] | 23,3% / 37,8% / 56,8% | 28,5% | 3,78× | 0,778 [0,776; 0,779] | 0,555 |
+
+| Diferencia contra XGBoost (mismos 19 meses) | Δ PR-AUC | Δ captura top 10% | Δ AUC | Meses en que la alternativa gana (captura) |
+|---|---|---|---|---|
+| LightGBM | +0,001 | +0,1 pts | +0,0005 | 16 de 19 |
+| Regresión logística | −0,048 | −4,3 pts | −0,027 | 0 de 19 |
+
+**Figura 5.2.** Captura del top 10%, PR-AUC y tasa de morosos por mes de scoring, para los tres modelos (`fig1_modelos_por_mes`).
+
+¹ *Para descartar que la diferencia con la logística se deba a la menor cantidad de datos, se compararon dos corridas de prueba con submuestras: XGBoost entrenado con el 20% de los clientes (4,6 millones de filas) obtuvo prácticamente las mismas métricas que con todos los datos (AUC 0,807; captura top 10% 42,4%), y la logística entrenada con el 5% de los clientes (1,2 millones de filas), las mismas que con el 25% (AUC 0,780; captura 38,0%). Ninguno de los dos modelos mejora de forma apreciable con más datos a partir de ese volumen, por lo que la brecha no se explica por el tamaño de la muestra de entrenamiento. (Corridas con variables macro, evaluadas sobre el 20% de los clientes de test.)*
+
+### XGBoost y LightGBM son equivalentes
+
+Las dos implementaciones de *boosting* dan resultados prácticamente idénticos. LightGBM supera a XGBoost por una décima de punto de captura y cinco diezmilésimas de AUC, con intervalos de confianza superpuestos. Aunque la ventaja es sistemática (LightGBM sale apenas mejor en 16 de los 19 meses en captura), su magnitud no tiene relevancia práctica: sobre una lista de 30.500 alertas mensuales, equivale a unas 20 alertas correctas más. En la Figura 5.2, las dos series no se distinguen.
+
+Los dos modelos también coinciden en qué variables usan: las cuatro más importantes son las mismas y con pesos similares (sección 5.7). El resultado, por lo tanto, no depende de la implementación del *boosting*. Se mantiene XGBoost como modelo principal por ser el más difundido en la literatura de riesgo crediticio **[CITA]** [2.11].
+
+### El boosting supera a la regresión logística en todos los meses
+
+La diferencia con la regresión logística, en cambio, es clara: **XGBoost captura 4,3 puntos más de morosos en el top 10%** (42,0% contra 37,8%), con un PR-AUC 0,048 mayor y un AUC 0,027 mayor. Los intervalos de confianza no se superponen y la ventaja se repite en **los 19 meses** y en todos los cortes de la lista (top 5, 10 y 20%). En términos operativos, sobre una lista de 30.500 alertas, el modelo de *boosting* encuentra unos 1.000 morosos más por mes que la logística (y por lo tanto, unas 1.000 alertas desperdiciadas menos).
+
+La brecha no es constante en el tiempo. Durante 2024 y la primera mitad de 2025 la diferencia de captura oscila entre 3,2 y 4,4 puntos; a partir de mediados de 2025 se amplía en forma progresiva, hasta 5,5 puntos en 202601. En ese tramo final, la captura de la logística baja de 38,9% a 34,7%, mientras que la de XGBoost se mantiene por encima del 40%. Una interpretación posible es que, en la fase en que la morosidad del sistema empieza a ceder, cambia la combinación de perfiles que caen en mora, y un modelo lineal se adapta peor a esos cambios que uno basado en árboles, que puede combinar variables y captar umbrales. Con los datos disponibles no se puede confirmar esta explicación, por lo que se presenta como hipótesis.
+
+Que el *boosting* supere a la logística es consistente con la literatura que compara métodos de clasificación en *credit scoring* **[CITA: Lessmann et al., 2015]**. En estos datos, la ventaja tiene una explicación concreta, que se desarrolla en la sección 5.7: algunas de las variables más importantes actúan con **umbrales** y no de forma lineal. El caso más claro es la cantidad de meses seguidos en situación normal en Santander: haber tenido cualquier mes fuera de situación normal en el último semestre sube el riesgo casi lo mismo, sea uno o sean cinco. Una variable así, tratada como continua en la logística, impone un efecto proporcional que no existe. Los árboles captan estas formas automáticamente, y también las interacciones entre variables. La logística solo podría hacerlo si se le construyeran a mano los tramos e interacciones correspondientes, un trabajo de ingeniería de variables que en la práctica de *scorecards* se hace con agrupamientos (*binning*) y WoE **[CITA: Siddiqi]** y que excede el alcance de esta tesis.
+
+Esta ventaja tiene un costo: la regresión logística es más fácil de explicar y de auditar, que es una de las razones por las que sigue siendo el estándar regulatorio para modelos de PD. Para un sistema de alerta temprana, cuyo objetivo es priorizar la revisión de clientes y no fijar provisiones, la pérdida de transparencia se compensa en parte con las herramientas de interpretación de la sección 5.7.
+
+### La forma de las curvas en el tiempo
+
+La Figura 5.2 muestra además un patrón común a los tres modelos, que confirma lo señalado en las secciones 5.1 y 5.2. El PR-AUC dibuja una forma de campana: sube durante 2024, llega a un máximo a mediados de 2025 y luego baja. Esa forma sigue casi exactamente a la tasa de morosos del mes (panel inferior). La captura del top 10%, en cambio, se mueve en una franja de pocos puntos. Por eso la captura es la métrica que se usa para comparar corridas a lo largo del tiempo en el resto del capítulo: refleja la capacidad de ordenar del modelo sin mezclarla con los cambios en la morosidad del sistema.
