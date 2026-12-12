@@ -215,6 +215,7 @@ Conviene tenerlos presentes, porque muestran que el proceso fue revisado:
 
 **Posibles próximos pasos:**
 - ~~Redactar el capítulo de metodología~~ → borrador en `capitulo4_metodologia.md` (2026-12-12). Pendiente tuyo: completar sus [CITA], el motivo de elegir CER sobre IPC y confirmar la numeración del capítulo.
-- ~~Conclusiones~~ → borrador en `capitulo6_conclusiones.md` (2026-12-12). Pendiente tuyo: alinear 6.1 con los objetivos de la introducción ([OBJETIVO]) y completar sus [CITA]. Las líneas futuras 4 (sumar datos internos del banco) y 5 (supervivencia) son propuestas nuevas, no decididas.
+- ~~Conclusiones~~ → borrador en `capitulo6_conclusiones.md` (2026-12-12). 6.1 ya alineada con la pregunta de 1.3. Pendiente tuyo: completar sus [CITA]. Las líneas futuras 4 (sumar datos internos del banco) y 5 (supervivencia) son propuestas nuevas, no decididas.
+- ~~Introducción~~ → borrador en `capitulo1_introduccion.md` (2026-12-12): pregunta de investigación (1.3) y objetivo general + 6 específicos (1.4) **propuestos por Claude, a confirmar**; supone cap. 2 marco teórico y cap. 3 contexto (sin escribir).
 - Pasar los textos a Word.
 - Agregar al repo la generación automática del anexo.

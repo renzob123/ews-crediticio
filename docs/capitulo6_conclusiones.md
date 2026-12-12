@@ -1,12 +1,12 @@
 # Capítulo 6. Conclusiones (borrador)
 
-> Borrador de redacción. Las referencias a secciones (4.x, 5.x) apuntan a los capítulos de metodología y resultados. Donde dice **[OBJETIVO]**, hay que alinear el texto con la redacción exacta de los objetivos de la introducción. Los lugares marcados con **[CITA]** necesitan una referencia bibliográfica.
+> Borrador de redacción. Las referencias a secciones (4.x, 5.x) apuntan a los capítulos de metodología y resultados. La sección 6.1 sigue la pregunta y los objetivos propuestos en la introducción (secciones 1.3 y 1.4); si se cambian, hay que ajustarla. Los lugares marcados con **[CITA]** necesitan una referencia bibliográfica.
 
 ---
 
 ## 6.1 Respuesta a la pregunta de investigación
 
-Esta tesis se propuso evaluar si la información de la Central de Deudores del BCRA permite construir un sistema de alerta temprana que anticipe el deterioro crediticio de los clientes de un banco que hoy están al día **[OBJETIVO: ajustar a la formulación de la introducción]**. La respuesta es afirmativa, con matices que conviene precisar.
+Esta tesis se preguntó en qué medida la información de la Central de Deudores del BCRA permite anticipar, con la antelación necesaria para actuar, el deterioro crediticio de los clientes de un banco que se encuentran en situación normal (sección 1.3). Para responderla se desarrolló y evaluó un sistema de alerta temprana basado solo en información disponible al momento de puntuar. La respuesta es afirmativa, con matices que conviene precisar; las cuatro preguntas específicas se responden en la sección 6.2.
 
 El sistema desarrollado ordena cada mes a los clientes de Santander en situación normal según su riesgo de caer en una mora de aproximadamente 60 días o más entre dos y siete meses después. El 10% de los clientes con mayor score concentra el **42% de los futuros morosos**, cuatro veces más que una selección al azar, y ese desempeño se mantiene entre el 40% y el 43% en los 19 meses evaluados, en un período en que la tasa de morosos de la población se duplicó y luego empezó a bajar (secciones 5.2 y 5.4). El resultado se obtuvo con un diseño deliberadamente conservador: la ventana del target excluye las caídas que ya no son anticipables al momento de puntuar, la evaluación replica el uso mes a mes y la validación fuera de tiempo, entrenando solo con el pasado, reduce la captura en apenas un punto.
 
@@ -16,7 +16,7 @@ El matiz principal se refiere a qué es lo que el sistema entrega. El score es u
 
 ## 6.2 Principales hallazgos
 
-Los hallazgos del capítulo 5 se resumen en cuatro afirmaciones.
+Los hallazgos del capítulo 5 se resumen en cuatro afirmaciones, que responden a las preguntas específicas de la sección 1.3 (la 1 se respondió en 6.1).
 
 **1. La información del resto del sistema financiero es la señal más valiosa.** La mitad de la capacidad explicativa del modelo proviene de lo que el cliente hace fuera del banco: con cuántas entidades se endeuda, de qué tipo y por cuánto. La variable más importante es la cantidad de entidades acreedoras distintas de Santander, con un efecto casi lineal: con cinco o más, las chances de mora son 4,5 veces las de un cliente que solo debe al banco. El endeudamiento con billeteras virtuales y proveedores no financieros de crédito aparece como una señal específica de riesgo, distinta de la deuda bancaria (sección 5.7). Este resultado es el argumento central del trabajo: el banco ya conoce los atrasos con su propia cartera, y lo que la Central de Deudores agrega es justamente lo que no ve desde adentro.
 
