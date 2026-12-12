@@ -214,6 +214,6 @@ Conviene tenerlos presentes, porque muestran que el proceso fue revisado:
 - Mergear el PR #7 cuando esté revisado.
 
 **Posibles próximos pasos:**
-- Redactar el capítulo de metodología a partir de `decisiones_metodologicas.md` (buena parte de este resumen ya es su esqueleto).
+- ~~Redactar el capítulo de metodología~~ → borrador en `capitulo4_metodologia.md` (2026-12-12). Pendiente tuyo: completar sus [CITA], el motivo de elegir CER sobre IPC y confirmar la numeración del capítulo.
 - Pasar los textos a Word.
 - Agregar al repo la generación automática del anexo.
