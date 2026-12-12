@@ -227,6 +227,12 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - **Sensibilidad de la ventana (B_t1 vs B, los mismos 19 meses):** empezar la ventana en t+1 da **+0,0024 de AUC** (mejor en 18 de 19 meses) y **+0,9 puntos de captura top 10%** (mejor en 19 de 19), pero **−0,026 de PR-AUC**, porque la tasa de positivos baja de 7,5% a 6,5%. Correr la ventana a t+2 cuesta muy poco en capacidad de ordenar, y a cambio deja afuera las caídas de t+1, que ya no son accionables (ver 2.2). Se mantiene t+2.
 - Importancia de B_t1: n_entidades_otras_t (17,1%), otras_tiene_billetera (14,4%), n_entidades_total_t (12,5%), meses_consec_normal_sant_6m (9,8%).
 
+### 2.19 Contexto (08_contexto.py, 2026-12-12)
+- Arma `resultados/contexto/`: `tabla_contexto_mensual.csv` (por mes de t: clientes en sit 1, tasa de positivos de A/B/C, % con deuda en otras entidades, entidades promedio y % con deuda por tipo de acreedor, estos últimos sobre la población sit 1), `tabla_macro_periodo.csv` (series BCRA 202401-202608, con crédito real = crédito en pesos / CER) y `fig8_contexto` (morosidad del sistema y tasa de positivos por mes, en dos paneles, sin doble eje). Solo agregados.
+- **Lectura:** los targets miden caídas nuevas (flujo) y siguen a la situación 2 del sistema, no al stock en situación 3+. B sube de 4,5% (t = 202407) a 9,2% (202508) y baja a 7,0% (202601); la sit 2 del sistema hace su máximo en 202511 (3,5%), dentro de la ventana de B para t = 202508. La sit 3+ sigue subiendo hasta 7,7% (202608) porque acumula.
+- **Composición:** con deuda fuera de Santander 53,4% → 62,1% (jul-24 → may-26); con deuda en billetera 9,5% → 25,8%.
+- Borrador del capítulo 3 en `capitulo3_contexto.md`.
+
 ### 2.15 Alcance: el score es un ranking, no una PD (decidida 2026-12-01)
 - **Decisión:** el EWS se presenta como una herramienta para **ordenar** a los clientes por riesgo (lista de alertas del top X%), no como una estimación de la probabilidad de default (PD).
 - **Motivo:** el uso de un sistema de alerta temprana es priorizar a qué clientes mirar primero, y para eso alcanza con que el orden sea bueno (PR-AUC, captura, lift). Los modelos se entrenaron con `scale_pos_weight` / `class_weight="balanced"`, que mejora el aprendizaje de la clase minoritaria pero infla las probabilidades (la probabilidad media predicha es entre 2,9 y 5,9 veces la tasa observada, según el target). Ese desplazamiento no cambia el orden.
@@ -287,6 +293,7 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 10. **Población acotada** (2026-12-09). Solo personas humanas argentinas (prefijos 20/23/24/27, DNI < 90M), mayores de edad, con deuda en Santander. Quedan afuera personas jurídicas, extranjeros y clientes sin financiamiento; no extrapolar.
 11. **Efecto de las acciones del banco** (2026-12-09). La historia ya incluye las gestiones de cobranza y decisiones comerciales; no se puede medir cuántas caídas se evitarían actuando sobre las alertas (requiere diseño experimental o datos de gestión).
 12. **Recursos de cómputo** (2026-12-09). Tuning con 6 configuraciones sobre el 20% de los CUITs, logística con el 25%, SHAP con el 2% de test. Las pruebas indican que no cambian las conclusiones (configuraciones empatadas; ni XGBoost ni la logística mejoran con más datos, 2.13e).
+13. **Código de entidad 150 mal clasificado como banco digital** (detectado 2026-12-12). En `BANCOS_DIGITALES` de 02 está el código 150, con ~370.000 deudores en todo el sistema hasta 202505, que deja de informar en 202506 (en ese mes `otras_tiene_banco_digital` cae de 3,8% a 1,6% y `otras_tiene_banco_privado` sube de 29,3% a 30,4%). Por tamaño no es un banco digital; sería HSBC Bank Argentina, absorbido por Galicia (a verificar). Hasta 202505 la variable de bancos digitales mezcla ese banco; desde 202506 esos clientes cuentan como banco privado (Galicia). Impacto acotado: banco_digital es la variable 34/41 por ganancia (0,05%), banco_privado la 19 (0,7%). **Pendiente decisión del usuario:** dejarlo como limitación o corregir la lista y recorrer 02→03→modelos.
 
 ---
 
