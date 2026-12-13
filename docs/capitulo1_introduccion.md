@@ -1,6 +1,6 @@
 # Capítulo 1. Introducción (borrador)
 
-> Borrador de redacción. Los objetivos y la pregunta de investigación son una **propuesta** construida a partir del trabajo realizado; hay que confirmarlos o ajustarlos. La estructura de capítulos de la sección 1.7 asume un capítulo 2 de marco teórico y un capítulo 3 de contexto, todavía no escritos. Los lugares marcados con **[CITA]** necesitan una referencia bibliográfica.
+> Borrador de redacción. Los objetivos y la pregunta de investigación son una **propuesta** construida a partir del trabajo realizado; hay que confirmarlos o ajustarlos. La estructura de capítulos de la sección 1.7 corresponde a los borradores existentes (capítulos 1 a 6). Los lugares marcados con **[CITA]** necesitan una referencia bibliográfica.
 
 ---
 
