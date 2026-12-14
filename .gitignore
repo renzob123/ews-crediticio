@@ -21,3 +21,6 @@ __pycache__/
 # (las métricas agregadas de resultados/ sí se pueden versionar)
 resultados/**/modelo.*
 resultados/*_prueba*/
+
+# Exportación a Word (se regenera con 11_exportar_word.py)
+docs/word/
