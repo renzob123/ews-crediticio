@@ -1,0 +1,208 @@
+{
+  "corrida": "xgboost_target_b_oot_nominal_sinmacro",
+  "args": {
+    "modelo": "xgboost",
+    "target": "target_b",
+    "validacion": "oot",
+    "montos": "nominal",
+    "macro": false,
+    "frac_datos": 1.0,
+    "frac_tuning": 0.2,
+    "frac_logistica": 0.25,
+    "configs": 6,
+    "folds": 3,
+    "bootstrap": 100,
+    "reusar_tuning": false,
+    "solo_evaluar": false
+  },
+  "features": [
+    "sit_sant_t",
+    "sit_sant_t1",
+    "sit_sant_t2",
+    "sit_sant_t3",
+    "meses_consec_normal_sant_6m",
+    "meses_con_deuda_sant_3m",
+    "meses_con_deuda_sant_6m",
+    "judicial_sant_t",
+    "n_entidades_otras_t",
+    "peor_sit_otras_t",
+    "n_ent_sit2_otras_t",
+    "n_ent_sit3plus_otras_t",
+    "tiene_judicial_otras_t",
+    "otras_tiene_banco_publico",
+    "otras_tiene_banco_privado",
+    "otras_tiene_banco_digital",
+    "otras_tiene_financiera",
+    "otras_tiene_billetera",
+    "otras_tiene_prov_nofin",
+    "otras_n_tipos_entidad",
+    "tiene_deuda_otras",
+    "n_entidades_total_t",
+    "peor_sit_sistema_t",
+    "meses_con_deuda_sistema_3m",
+    "meses_con_deuda_sistema_6m",
+    "deuda_sistema_t5",
+    "monto_sant_t",
+    "monto_sant_t3",
+    "var_monto_3m_sant",
+    "log_monto_sant",
+    "monto_otras_t",
+    "monto_otras_t3",
+    "log_monto_otras",
+    "sexo_proxy",
+    "rango_edad_proxy"
+  ],
+  "train": {
+    "filas": 12304559,
+    "cuits": 1508266,
+    "periodos": [
+      202407,
+      202504
+    ],
+    "prevalencia": 0.0671760767695941
+  },
+  "hiperparametros": {
+    "max_depth": 4,
+    "learning_rate": 0.1,
+    "min_child_weight": 1.0,
+    "colsample_bytree": 0.6,
+    "subsample": 1.0,
+    "reg_lambda": 10.0,
+    "arboles": 774
+  },
+  "test": {
+    "filas": 875703,
+    "cuits": 311123,
+    "meses": [
+      202511,
+      202512,
+      202601
+    ],
+    "prevalencia": 0.07347925038511915,
+    "por_mes_media": {
+      "auc": 0.7870815619763386,
+      "gini": 0.5741631239526772,
+      "pr_auc": 0.2699240509289329,
+      "captura_top5": 0.2455254173313207,
+      "precision_top5": 0.3607348935732102,
+      "lift_top5": 4.910413240146402,
+      "captura_top10": 0.39022670009439037,
+      "precision_top10": 0.28668419197980183,
+      "lift_top10": 3.9021913721551797,
+      "captura_top20": 0.5787461649930397,
+      "precision_top20": 0.21263347095590204,
+      "lift_top20": 2.8937076763530527,
+      "brier": 0.18532821622551396,
+      "p_media_sobre_tasa": 5.325592116998415
+    },
+    "por_mes_sd": {
+      "auc": 0.003871691889003111,
+      "gini": 0.007743383778006222,
+      "pr_auc": 0.011662982735735357,
+      "captura_top5": 0.00023425721183426538,
+      "precision_top5": 0.015386773162104805,
+      "lift_top5": 0.004651432450950999,
+      "captura_top10": 0.0015345565491868567,
+      "precision_top10": 0.012817680947804617,
+      "lift_top10": 0.015319840679739828,
+      "captura_top20": 0.005602707502273532,
+      "precision_top20": 0.010941004982096608,
+      "lift_top20": 0.028012839946879198,
+      "brier": 0.0018123311172512737,
+      "p_media_sobre_tasa": 0.2359783200901162
+    },
+    "por_mes_ic95_bootstrap_cuit": {
+      "auc": [
+        0.7852665736953577,
+        0.7900509246635389
+      ],
+      "gini": [
+        0.5705331473907154,
+        0.5801018493270778
+      ],
+      "pr_auc": [
+        0.26523580143536907,
+        0.27542286131044863
+      ],
+      "captura_top5": [
+        0.242282923330093,
+        0.25008046717171223
+      ],
+      "precision_top5": [
+        0.35413521114700736,
+        0.3683510332179004
+      ],
+      "lift_top5": [
+        4.845375096864465,
+        5.00106639518467
+      ],
+      "captura_top10": [
+        0.38584489583386916,
+        0.3950209689015183
+      ],
+      "precision_top10": [
+        0.28226930426890606,
+        0.2910278148563264
+      ],
+      "lift_top10": [
+        3.858283686603668,
+        3.950035568640662
+      ],
+      "captura_top20": [
+        0.5753214670149417,
+        0.5834356399005043
+      ],
+      "precision_top20": [
+        0.21017302920411116,
+        0.21527705845595946
+      ],
+      "lift_top20": [
+        2.8765641819987158,
+        2.9171380151201682
+      ],
+      "brier": [
+        0.1848132484856793,
+        0.1858535898227124
+      ],
+      "p_media_sobre_tasa": [
+        5.267415999809388,
+        5.379542882785643
+      ]
+    },
+    "todas_las_filas": {
+      "prevalencia": 0.07347925038511915,
+      "auc": 0.7871653629721157,
+      "gini": 0.5743307259442314,
+      "pr_auc": 0.269944084056293,
+      "captura_top5": 0.2459360333198645,
+      "precision_top5": 0.3614168912437766,
+      "lift_top5": 4.91862518125212,
+      "captura_top10": 0.390467161905946,
+      "precision_top10": 0.28691005013075105,
+      "lift_top10": 3.9046404070128538,
+      "captura_top20": 0.5790258912752929,
+      "precision_top20": 0.2127314563694395,
+      "lift_top20": 2.89512284426518,
+      "brier": 0.18531933861255293,
+      "p_media_sobre_tasa": 5.317676528878514
+    },
+    "una_fila_por_cuit": {
+      "prevalencia": 0.08967193039408851,
+      "auc": 0.7930212854889078,
+      "gini": 0.5860425709778156,
+      "pr_auc": 0.3178035070339584,
+      "captura_top5": 0.23993691530162373,
+      "precision_top5": 0.4302886160570804,
+      "lift_top5": 4.798476113607191,
+      "captura_top10": 0.385426000931933,
+      "precision_top10": 0.3456111593224697,
+      "lift_top10": 3.8541732937339956,
+      "captura_top20": 0.5783361410803255,
+      "precision_top20": 0.2593009240658899,
+      "lift_top20": 2.8916621168555094,
+      "brier": 0.1894184661849504,
+      "p_media_sobre_tasa": 4.475983153834305
+    }
+  },
+  "minutos": 118.5
+}

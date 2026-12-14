@@ -1,0 +1,224 @@
+{
+  "corrida": "xgboost_target_c_cuit_principal_sinmacro",
+  "args": {
+    "modelo": "xgboost",
+    "target": "target_c",
+    "validacion": "cuit",
+    "montos": "principal",
+    "macro": false,
+    "frac_datos": 1.0,
+    "frac_tuning": 0.2,
+    "frac_logistica": 0.25,
+    "configs": 6,
+    "folds": 3,
+    "bootstrap": 100,
+    "reusar_tuning": false,
+    "solo_evaluar": false
+  },
+  "features": [
+    "sit_sant_t",
+    "sit_sant_t1",
+    "sit_sant_t2",
+    "sit_sant_t3",
+    "meses_consec_normal_sant_6m",
+    "meses_con_deuda_sant_3m",
+    "meses_con_deuda_sant_6m",
+    "judicial_sant_t",
+    "n_entidades_otras_t",
+    "peor_sit_otras_t",
+    "n_ent_sit2_otras_t",
+    "n_ent_sit3plus_otras_t",
+    "tiene_judicial_otras_t",
+    "otras_tiene_banco_publico",
+    "otras_tiene_banco_privado",
+    "otras_tiene_banco_digital",
+    "otras_tiene_financiera",
+    "otras_tiene_billetera",
+    "otras_tiene_prov_nofin",
+    "otras_n_tipos_entidad",
+    "tiene_deuda_otras",
+    "n_entidades_total_t",
+    "peor_sit_sistema_t",
+    "meses_con_deuda_sistema_3m",
+    "meses_con_deuda_sistema_6m",
+    "deuda_sistema_t5",
+    "monto_sant_t_real",
+    "monto_sant_t3_real",
+    "var_monto_3m_sant_real",
+    "log_monto_sant_real",
+    "monto_otras_t_real",
+    "monto_otras_t3_real",
+    "log_monto_otras_real",
+    "share_sant_t",
+    "share_sant_t3",
+    "dec_monto_sant_t",
+    "dec_monto_sant_t3",
+    "dec_monto_otras_t",
+    "dec_monto_otras_t3",
+    "sexo_proxy",
+    "rango_edad_proxy"
+  ],
+  "train": {
+    "filas": 16590241,
+    "cuits": 1594291,
+    "periodos": [
+      202407,
+      202507
+    ],
+    "prevalencia": 0.13319390598364425
+  },
+  "hiperparametros": {
+    "max_depth": 6,
+    "learning_rate": 0.05,
+    "min_child_weight": 1.0,
+    "colsample_bytree": 0.8,
+    "subsample": 1.0,
+    "reg_lambda": 1.0,
+    "arboles": 881
+  },
+  "test": {
+    "filas": 4147271,
+    "cuits": 398669,
+    "meses": [
+      202407,
+      202408,
+      202409,
+      202410,
+      202411,
+      202412,
+      202501,
+      202502,
+      202503,
+      202504,
+      202505,
+      202506,
+      202507
+    ],
+    "prevalencia": 0.1334875391552662,
+    "por_mes_media": {
+      "auc": 0.8282105087510587,
+      "gini": 0.6564210175021175,
+      "pr_auc": 0.5394377042098168,
+      "captura_top5": 0.275782984547969,
+      "precision_top5": 0.7254546817453504,
+      "lift_top5": 5.515485825529165,
+      "captura_top10": 0.43316706226115687,
+      "precision_top10": 0.5739899057000661,
+      "lift_top10": 4.331597733794164,
+      "captura_top20": 0.6257401505100234,
+      "precision_top20": 0.41638347401328496,
+      "lift_top20": 3.128671259017866,
+      "brier": 0.15530134395189565,
+      "p_media_sobre_tasa": 2.8858284530518508
+    },
+    "por_mes_sd": {
+      "auc": 0.015896008740444473,
+      "gini": 0.031792017480888946,
+      "pr_auc": 0.07002001443333356,
+      "captura_top5": 0.015482916398947012,
+      "precision_top5": 0.10191923577737587,
+      "lift_top5": 0.3096196561255526,
+      "captura_top10": 0.006853522630642667,
+      "precision_top10": 0.10207812260441868,
+      "lift_top10": 0.06851227341737894,
+      "captura_top20": 0.008207857619478554,
+      "precision_top20": 0.082821708345605,
+      "lift_top20": 0.041041000730943494,
+      "brier": 0.011424510744550894,
+      "p_media_sobre_tasa": 0.36151640617201736
+    },
+    "por_mes_ic95_bootstrap_cuit": {
+      "auc": [
+        0.8268389872211611,
+        0.8297224663858618
+      ],
+      "gini": [
+        0.6536779744423222,
+        0.6594449327717238
+      ],
+      "pr_auc": [
+        0.5368162504807137,
+        0.5425622875653289
+      ],
+      "captura_top5": [
+        0.2739877825216129,
+        0.277438783501318
+      ],
+      "precision_top5": [
+        0.7211527080773412,
+        0.7297632163132161
+      ],
+      "lift_top5": [
+        5.479372102473154,
+        5.548345687742724
+      ],
+      "captura_top10": [
+        0.43069382414239393,
+        0.43522604833288875
+      ],
+      "precision_top10": [
+        0.5699981933592533,
+        0.5781247241873775
+      ],
+      "lift_top10": [
+        4.30678844731679,
+        4.352081006755673
+      ],
+      "captura_top20": [
+        0.6233620601877217,
+        0.6283653120195662
+      ],
+      "precision_top20": [
+        0.41341452160647646,
+        0.4193864037792539
+      ],
+      "lift_top20": [
+        3.116758008602594,
+        3.1417674308691543
+      ],
+      "brier": [
+        0.1548789679160791,
+        0.15576257760293058
+      ],
+      "p_media_sobre_tasa": [
+        2.867264516780791,
+        2.9080401818068125
+      ]
+    },
+    "todas_las_filas": {
+      "prevalencia": 0.1334875391552662,
+      "auc": 0.8329655843274035,
+      "gini": 0.6659311686548071,
+      "pr_auc": 0.5548838862401898,
+      "captura_top5": 0.2809022252167143,
+      "precision_top5": 0.7499373083080959,
+      "lift_top5": 5.618032312632607,
+      "captura_top10": 0.4422760468128228,
+      "precision_top10": 0.5903821299743446,
+      "lift_top10": 4.4227508703088825,
+      "captura_top20": 0.634751241399616,
+      "precision_top20": 0.42365649733861394,
+      "lift_top20": 3.1737531459459847,
+      "brier": 0.15560872906341877,
+      "p_media_sobre_tasa": 2.814841967530755
+    },
+    "una_fila_por_cuit": {
+      "prevalencia": 0.18487266378875708,
+      "auc": 0.8491969176394785,
+      "gini": 0.6983938352789569,
+      "pr_auc": 0.6593819682000291,
+      "captura_top5": 0.24203899434215703,
+      "precision_top5": 0.8949031804956356,
+      "lift_top5": 4.840646324640986,
+      "captura_top10": 0.41238484186532437,
+      "precision_top10": 0.7623849298918906,
+      "lift_top10": 4.123838074638347,
+      "captura_top20": 0.6190385737351262,
+      "precision_top20": 0.5722151152582337,
+      "lift_top20": 3.095185104878835,
+      "brier": 0.1696649909535448,
+      "p_media_sobre_tasa": 2.2957969653736394
+    }
+  },
+  "minutos": 276.9
+}

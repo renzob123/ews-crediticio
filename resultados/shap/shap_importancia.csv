@@ -1,0 +1,42 @@
+variable,shap_abs_medio,shap_medio,shap_abs_pct,sentido
+n_entidades_otras_t,0.397682,-0.16141455,0.13902548,más valor → más riesgo (ρ=+0.94)
+meses_consec_normal_sant_6m,0.29981488,-0.11834209,0.10481215,más valor → menos riesgo (ρ=-0.58)
+otras_tiene_billetera,0.2320605,-0.08450688,0.08112593,más valor → más riesgo (ρ=+0.63)
+rango_edad_proxy,0.2210563,-0.044156585,0.07727898,categórica
+otras_tiene_prov_nofin,0.16789803,-0.056820124,0.0586954,más valor → más riesgo (ρ=+0.68)
+var_monto_3m_sant_real,0.14621836,-0.03307209,0.051116414,más valor → más riesgo (ρ=+0.53)
+monto_sant_t_real,0.1449059,-0.024774674,0.05065759,más valor → más riesgo (ρ=+0.66)
+dec_monto_otras_t3,0.13857712,0.050146557,0.048445117,más valor → menos riesgo (ρ=-0.80)
+log_monto_sant_real,0.117213085,-0.020522218,0.040976472,más valor → más riesgo (ρ=+0.71)
+dec_monto_sant_t3,0.09857119,0.024149485,0.03445946,más valor → menos riesgo (ρ=-0.95)
+meses_con_deuda_sant_6m,0.090729,0.06757459,0.03171791,no monótono (ρ=+0.06)
+monto_otras_t_real,0.086549796,-0.015766295,0.030256907,más valor → más riesgo (ρ=+0.59)
+monto_sant_t3_real,0.08263134,-0.032210194,0.028887056,más valor → más riesgo (ρ=+0.80)
+n_entidades_total_t,0.06596647,-0.025465574,0.02306119,más valor → más riesgo (ρ=+0.90)
+monto_otras_t3_real,0.06569862,-0.032823913,0.022967553,más valor → más riesgo (ρ=+0.65)
+log_monto_otras_real,0.06295404,-0.009990156,0.022008074,más valor → más riesgo (ρ=+0.37)
+sexo_proxy,0.0559296,-0.004346571,0.019552406,categórica
+share_sant_t3,0.05380357,-0.013192929,0.018809168,más valor → menos riesgo (ρ=-0.35)
+otras_tiene_banco_privado,0.04403116,0.0020575246,0.015392835,más valor → más riesgo (ρ=+0.69)
+dec_monto_sant_t,0.040193215,0.0044569266,0.014051129,más valor → menos riesgo (ρ=-0.89)
+dec_monto_otras_t,0.039692044,0.004829248,0.013875925,más valor → menos riesgo (ρ=-0.84)
+otras_tiene_banco_publico,0.036589414,-0.0067567863,0.012791278,más valor → menos riesgo (ρ=-0.65)
+otras_n_tipos_entidad,0.030243525,0.004042137,0.010572821,más valor → menos riesgo (ρ=-0.49)
+share_sant_t,0.027276743,-0.013659336,0.009535665,más valor → menos riesgo (ρ=-0.81)
+otras_tiene_financiera,0.026154201,-0.0052329847,0.009143236,no monótono (ρ=+0.27)
+deuda_sistema_t5,0.021458907,-0.010768668,0.0075018103,no monótono (ρ=-0.29)
+peor_sit_otras_t,0.017133147,-0.004812578,0.0059895692,más valor → más riesgo (ρ=+0.85)
+sit_sant_t2,0.011707078,-0.008814796,0.0040926724,no monótono (ρ=+0.14)
+meses_con_deuda_sant_3m,0.011026151,-0.0035377482,0.0038546273,más valor → más riesgo (ρ=+0.41)
+sit_sant_t3,0.007648425,-0.0046986425,0.0026738096,más valor → más riesgo (ρ=+0.44)
+sit_sant_t1,0.006631707,-0.00044231967,0.0023183755,no monótono (ρ=+0.28)
+otras_tiene_banco_digital,0.0063292226,0.001185856,0.0022126301,no monótono (ρ=-0.24)
+meses_con_deuda_sistema_6m,0.0046440684,-1.5319069e-05,0.0016235178,no monótono (ρ=-0.00)
+meses_con_deuda_sistema_3m,0.0014773785,-0.00060876907,0.0005164761,no monótono (ρ=+0.21)
+tiene_judicial_otras_t,7.6303354e-07,-7.6303354e-07,2.6674857e-07,sin efecto
+judicial_sant_t,4.3216136e-07,4.3216136e-07,1.510791e-07,sin efecto
+sit_sant_t,0.0,0.0,0.0,sin efecto
+peor_sit_sistema_t,0.0,0.0,0.0,sin efecto
+tiene_deuda_otras,0.0,0.0,0.0,sin efecto
+n_ent_sit3plus_otras_t,0.0,0.0,0.0,sin efecto
+n_ent_sit2_otras_t,0.0,0.0,0.0,sin efecto
