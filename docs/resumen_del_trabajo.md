@@ -185,6 +185,7 @@ Conviene tenerlos presentes, porque muestran que el proceso fue revisado:
 10. **SHAP no es causal.**
 11. **No se mide el efecto de actuar:** la historia ya incluye las gestiones del banco.
 12. **Recortes por cómputo:** se comprobó que no cambian las conclusiones.
+13. **Código de entidad 150 clasificado como banco digital por error:** sería HSBC (absorbido por Galicia en 2025); afecta a dos variables de peso muy bajo. Se decidió dejarlo como limitación, sin recorrer el pipeline.
 
 ---
 
@@ -214,6 +215,10 @@ Conviene tenerlos presentes, porque muestran que el proceso fue revisado:
 - Mergear el PR #7 cuando esté revisado.
 
 **Posibles próximos pasos:**
-- Redactar el capítulo de metodología a partir de `decisiones_metodologicas.md` (buena parte de este resumen ya es su esqueleto).
+- ~~Redactar el capítulo de metodología~~ → borrador en `capitulo4_metodologia.md` (2026-12-12). Pendiente tuyo: completar sus [CITA], el motivo de elegir CER sobre IPC y confirmar la numeración del capítulo.
+- ~~Conclusiones~~ → borrador en `capitulo6_conclusiones.md` (2026-12-12). 6.1 ya alineada con la pregunta de 1.3. Pendiente tuyo: completar sus [CITA]. Las líneas futuras 4 (sumar datos internos del banco) y 5 (supervivencia) son propuestas nuevas, no decididas.
+- ~~Introducción~~ → borrador en `capitulo1_introduccion.md` (2026-12-12): pregunta de investigación (1.3) y objetivo general + 6 específicos (1.4) **propuestos por Claude, a confirmar**; supone cap. 2 marco teórico y cap. 3 contexto (sin escribir).
+- ~~Contexto~~ → borrador en `capitulo3_contexto.md` (2026-12-12) con `08_contexto.py` (tabla mensual + fig8). Hallazgo: el código 150 está mal clasificado como banco digital (limitación 13); se decidió dejarlo como limitación (2026-12-13).
+- ~~Marco teórico~~ → borrador en `capitulo2_marco_teorico.md` (2026-12-13): 2.1 riesgo de crédito y definición de default (Basilea 90 días / NIIF 9 30 días, ubicando A, B y C entre ambos), 2.2 EWS, 2.3 scoring e información compartida, 2.4 logística y *boosting*, 2.5 métricas con desbalance, 2.6 validación, fuga y cambios en el tiempo, 2.7 interpretación y equidad, 2.8 aporte. **Todas las citas son sugeridas y sin verificar.** Con esto están los seis capítulos en borrador.
 - Pasar los textos a Word.
 - Agregar al repo la generación automática del anexo.

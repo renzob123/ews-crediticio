@@ -1,0 +1,225 @@
+{
+  "corrida": "xgboost_target_b_oot_principal_macro",
+  "args": {
+    "modelo": "xgboost",
+    "target": "target_b",
+    "validacion": "oot",
+    "montos": "principal",
+    "sin_macro": false,
+    "frac_datos": 1.0,
+    "frac_tuning": 0.2,
+    "frac_logistica": 0.25,
+    "configs": 6,
+    "folds": 3,
+    "bootstrap": 100,
+    "reusar_tuning": false
+  },
+  "features": [
+    "sit_sant_t",
+    "sit_sant_t1",
+    "sit_sant_t2",
+    "sit_sant_t3",
+    "meses_consec_normal_sant_6m",
+    "meses_con_deuda_sant_3m",
+    "meses_con_deuda_sant_6m",
+    "judicial_sant_t",
+    "n_entidades_otras_t",
+    "peor_sit_otras_t",
+    "n_ent_sit2_otras_t",
+    "n_ent_sit3plus_otras_t",
+    "tiene_judicial_otras_t",
+    "otras_tiene_banco_publico",
+    "otras_tiene_banco_privado",
+    "otras_tiene_banco_digital",
+    "otras_tiene_financiera",
+    "otras_tiene_billetera",
+    "otras_tiene_prov_nofin",
+    "otras_n_tipos_entidad",
+    "tiene_deuda_otras",
+    "n_entidades_total_t",
+    "peor_sit_sistema_t",
+    "meses_con_deuda_sistema_3m",
+    "meses_con_deuda_sistema_6m",
+    "deuda_sistema_t5",
+    "monto_sant_t_real",
+    "monto_sant_t3_real",
+    "var_monto_3m_sant_real",
+    "log_monto_sant_real",
+    "monto_otras_t_real",
+    "monto_otras_t3_real",
+    "log_monto_otras_real",
+    "share_sant_t",
+    "share_sant_t3",
+    "dec_monto_sant_t",
+    "dec_monto_sant_t3",
+    "dec_monto_otras_t",
+    "dec_monto_otras_t3",
+    "mora_3plus_privado_pct",
+    "sit2_privado_pct",
+    "var_mora3plus_3m",
+    "var_sit2_3m",
+    "tasa_consumo_corto_pct",
+    "badlar_privados_tna_pct",
+    "spread_consumo_badlar_pct",
+    "var_tc_3m_pct",
+    "pct_personales",
+    "var_credito_real_3m_pct",
+    "sexo_proxy",
+    "rango_edad_proxy"
+  ],
+  "train": {
+    "filas": 12304559,
+    "cuits": 1508266,
+    "periodos": [
+      202407,
+      202504
+    ],
+    "prevalencia": 0.0671760767695941
+  },
+  "hiperparametros": {
+    "max_depth": 6,
+    "learning_rate": 0.05,
+    "min_child_weight": 1.0,
+    "colsample_bytree": 0.8,
+    "subsample": 1.0,
+    "reg_lambda": 1.0,
+    "arboles": 593
+  },
+  "test": {
+    "filas": 875703,
+    "cuits": 311123,
+    "meses": [
+      202511,
+      202512,
+      202601
+    ],
+    "prevalencia": 0.07347925038511915,
+    "por_mes_media": {
+      "auc": 0.7868516683508234,
+      "gini": 0.5737033367016467,
+      "pr_auc": 0.273492767480407,
+      "captura_top5": 0.24789721797602882,
+      "precision_top5": 0.36426414553411196,
+      "lift_top5": 4.95784820693131,
+      "captura_top10": 0.39245672233690065,
+      "precision_top10": 0.2883185596284479,
+      "lift_top10": 3.924491180118565,
+      "captura_top20": 0.5794271463461778,
+      "precision_top20": 0.2128798958671508,
+      "lift_top20": 2.8971125448063773,
+      "brier": 0.20368185858825086,
+      "p_media_sobre_tasa": 5.662073131968903
+    },
+    "por_mes_sd": {
+      "auc": 0.0034981479396111147,
+      "gini": 0.006996295879222229,
+      "pr_auc": 0.011328592216944084,
+      "captura_top5": 0.001408476690869633,
+      "precision_top5": 0.01711809507047671,
+      "lift_top5": 0.02812977821095068,
+      "captura_top10": 0.0013102477596242143,
+      "precision_top10": 0.012781181968926017,
+      "lift_top10": 0.013079925390840769,
+      "captura_top20": 0.005402933362197113,
+      "precision_top20": 0.010838223115644073,
+      "lift_top20": 0.027012187404034202,
+      "brier": 0.0006037771832722608,
+      "p_media_sobre_tasa": 0.21309702760810648
+    },
+    "por_mes_ic95_bootstrap_cuit": {
+      "auc": [
+        0.7850088686744681,
+        0.7900094311278064
+      ],
+      "gini": [
+        0.570017737348936,
+        0.5800188622556128
+      ],
+      "pr_auc": [
+        0.2683458355074428,
+        0.278397639029878
+      ],
+      "captura_top5": [
+        0.2440119452599574,
+        0.25215860861651834
+      ],
+      "precision_top5": [
+        0.35794700406637575,
+        0.37125621846821544
+      ],
+      "lift_top5": [
+        4.880059474534905,
+        5.042675463989747
+      ],
+      "captura_top10": [
+        0.38844098088676215,
+        0.3973875439843019
+      ],
+      "precision_top10": [
+        0.2837296498930477,
+        0.29307357330511696
+      ],
+      "lift_top10": [
+        3.884292407839942,
+        3.9737025600567137
+      ],
+      "captura_top20": [
+        0.5756750475836577,
+        0.5845972711382577
+      ],
+      "precision_top20": [
+        0.21043101385219865,
+        0.21523857163739793
+      ],
+      "lift_top20": [
+        2.878330324364476,
+        2.922947513999675
+      ],
+      "brier": [
+        0.20313026340224244,
+        0.20427948324635004
+      ],
+      "p_media_sobre_tasa": [
+        5.600849139971669,
+        5.719715147978557
+      ]
+    },
+    "todas_las_filas": {
+      "prevalencia": 0.07347925038511915,
+      "auc": 0.7869858656377289,
+      "gini": 0.5739717312754578,
+      "pr_auc": 0.2736846141135325,
+      "captura_top5": 0.24825163957355548,
+      "precision_top5": 0.36481980541725667,
+      "lift_top5": 4.964936407287289,
+      "captura_top10": 0.3927516861965002,
+      "precision_top10": 0.28858868803599363,
+      "lift_top10": 3.9274854673046304,
+      "captura_top20": 0.5796009075933236,
+      "precision_top20": 0.2129427147269914,
+      "lift_top20": 2.8979979192890086,
+      "brier": 0.2036841224452594,
+      "p_media_sobre_tasa": 5.654919088474963
+    },
+    "una_fila_por_cuit": {
+      "prevalencia": 0.08967193039408851,
+      "auc": 0.793523970784767,
+      "gini": 0.587047941569534,
+      "pr_auc": 0.32421162084952376,
+      "captura_top5": 0.2455285135667945,
+      "precision_top5": 0.4403162563476249,
+      "lift_top5": 4.910301968659884,
+      "captura_top10": 0.38990644825979426,
+      "precision_top10": 0.34962877253881014,
+      "lift_top10": 3.8989767589731614,
+      "captura_top20": 0.5800566328542242,
+      "precision_top20": 0.26007231820008037,
+      "lift_top20": 2.900264520425951,
+      "brier": 0.2074320716124058,
+      "p_media_sobre_tasa": 4.755220027565353
+    }
+  },
+  "minutos": 172.8,
+  "reevaluado": "2026-11-23 04:09",
+  "minutos_reevaluacion": 1.0
+}
