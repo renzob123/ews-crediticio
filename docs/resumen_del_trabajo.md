@@ -222,5 +222,5 @@ Conviene tenerlos presentes, porque muestran que el proceso fue revisado:
 - ~~Marco teórico~~ → borrador en `capitulo2_marco_teorico.md` (2026-12-13): 2.1 riesgo de crédito y definición de default (Basilea 90 días / NIIF 9 30 días, ubicando A, B y C entre ambos), 2.2 EWS, 2.3 scoring e información compartida, 2.4 logística y *boosting*, 2.5 métricas con desbalance, 2.6 validación, fuga y cambios en el tiempo, 2.7 interpretación y equidad, 2.8 aporte. **Todas las citas son sugeridas y sin verificar.** Con esto están los seis capítulos en borrador.
 - ~~Pasar los textos a Word~~ → `python 11_exportar_word.py` genera `docs/word/tesis_borrador.docx` (2026-12-13). Pendiente tuyo: título, portada y formato de la facultad.
 - ~~Resumen/abstract~~ → `resumen_abstract.md` (2026-12-13).
-- Citas: `python 10_citas.py` genera `citas_pendientes.md` con todas las marcas.
+- Citas: `python 10_citas.py` genera `citas_pendientes.md` con todas las marcas. Las obras académicas ya están buscadas y citadas en APA (`bibliografia.md`, 2026-12-13); quedan la normativa del BCRA/NIIF 9 y las citas sin obra.
 - ~~Agregar al repo la generación automática del anexo~~ → `09_anexo.py` (2026-12-13).

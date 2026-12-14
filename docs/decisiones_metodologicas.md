@@ -238,6 +238,7 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - `10_citas.py`: arma `docs/citas_pendientes.md` con todas las marcas [CITA] y [verificar] de los capítulos (obras sugeridas agrupadas, citas sin obra, datos a verificar). Se vuelve a correr a medida que se completan.
 - `11_exportar_word.py`: junta resumen, capítulos 1-6 y anexo en `docs/word/tesis_borrador.docx` (no versionado). A4, Times 12, interlineado 1,5, márgenes 2,5 cm (parámetros en `FORMATO`, a ajustar a las normas de la facultad); índice automático; figuras insertadas desde `resultados/`; tablas de 9 columnas o más en páginas apaisadas; marcas [CITA] resaltadas en amarillo; sin las notas de borrador (salvo `--con-notas`). Portada con título provisorio. Requiere python-docx (instalado 2026-12-13).
 - `docs/resumen_abstract.md`: resumen y abstract en inglés (borrador).
+- **Citas (2026-12-13):** se buscaron las 39 obras sugeridas en catálogos bibliográficos; las marcas [CITA: autor, año] se reemplazaron por citas APA 7 (autor, año) y la lista completa está en `bibliografia.md`, con el estado de verificación de cada obra (31 verificadas, 7 clásicas no buscadas, 1 con contenido a confirmar: Powell et al., 2004). Quedan como [CITA] la normativa e informes del BCRA, INDEC y NIIF 9, y las citas sin obra.
 - La figura del capítulo 3 se renumeró como Figura 3.1 (el archivo sigue siendo `fig8_contexto`).
 
 ### 2.15 Alcance: el score es un ranking, no una PD (decidida 2026-12-01)

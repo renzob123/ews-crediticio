@@ -14,6 +14,7 @@ Convenciones del Markdown que entiende (las que usan los capítulos):
   - $$ ... $$ -> fórmula como texto (ver FORMULAS)
   - las marcas [CITA ...] y [verificar ...] quedan resaltadas en amarillo para encontrarlas
   - las notas de borrador (líneas que empiezan con ">") se omiten, salvo con --con-notas
+  - lo que sigue a una línea "<!-- fin-word" no se exporta
 
 Formato: A4, márgenes de 2,5 cm, Times New Roman 12, interlineado 1,5. Ajustar FORMATO a las
 normas de la facultad. El índice se actualiza al abrir el archivo en Word (o con F9).
@@ -38,7 +39,7 @@ DOCS = RAIZ / "docs"
 GRAFICOS = RAIZ / "resultados" / "graficos"
 ARCHIVOS = ["resumen_abstract.md", "capitulo1_introduccion.md", "capitulo2_marco_teorico.md",
             "capitulo3_contexto.md", "capitulo4_metodologia.md", "capitulo5_resultados.md",
-            "capitulo6_conclusiones.md", "capitulo5_anexo.md"]
+            "capitulo6_conclusiones.md", "bibliografia.md", "capitulo5_anexo.md"]
 FORMATO = {"fuente": "Times New Roman", "cuerpo": 12, "tabla": 9, "interlineado": 1.5, "margen_cm": 2.5}
 FORMULAS = {  # LaTeX -> texto; agregar acá si se suman fórmulas
     r"\log\frac{P(y=1\mid x)}{1-P(y=1\mid x)} = \beta_0 + \beta_1 x_1 + \dots + \beta_k x_k":
@@ -219,7 +220,7 @@ def lista(doc: Document, linea: str) -> None:
 
 
 def convertir(doc: Document, md: str, con_notas: bool, primero: bool) -> None:
-    lineas = md.splitlines()
+    lineas = md.split("<!-- fin-word")[0].splitlines()
     i, parrafo, leyenda = 0, [], []
 
     def soltar_leyenda():
