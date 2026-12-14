@@ -233,6 +233,14 @@ Cada corrida es una combinación de modelo × target × validación × montos ×
 - **Composición:** con deuda fuera de Santander 53,4% → 62,1% (jul-24 → may-26); con deuda en billetera 9,5% → 25,8%.
 - Borrador del capítulo 3 en `capitulo3_contexto.md`.
 
+### 2.20 Scripts de redacción (2026-12-13)
+- `09_anexo.py`: regenera `docs/capitulo5_anexo.md` desde `resultados/` (verificado idéntico al anexo escrito antes a mano con un script temporal).
+- `10_citas.py`: arma `docs/citas_pendientes.md` con todas las marcas [CITA] y [verificar] de los capítulos (obras sugeridas agrupadas, citas sin obra, datos a verificar). Se vuelve a correr a medida que se completan.
+- `11_exportar_word.py`: junta resumen, capítulos 1-6 y anexo en `docs/word/tesis_borrador.docx` (no versionado). A4, Times 12, interlineado 1,5, márgenes 2,5 cm (parámetros en `FORMATO`, a ajustar a las normas de la facultad); índice automático; figuras insertadas desde `resultados/`; tablas de 9 columnas o más en páginas apaisadas; marcas [CITA] resaltadas en amarillo; sin las notas de borrador (salvo `--con-notas`). Portada con título provisorio. Requiere python-docx (instalado 2026-12-13).
+- `docs/resumen_abstract.md`: resumen y abstract en inglés (borrador).
+- **Citas (2026-12-13):** se buscaron las 39 obras sugeridas en catálogos bibliográficos; las marcas [CITA: autor, año] se reemplazaron por citas APA 7 (autor, año) y la lista completa está en `bibliografia.md`, con el estado de verificación de cada obra (31 verificadas, 7 clásicas no buscadas, 1 con contenido a confirmar: Powell et al., 2004). Quedan como [CITA] la normativa e informes del BCRA, INDEC y NIIF 9, y las citas sin obra.
+- La figura del capítulo 3 se renumeró como Figura 3.1 (el archivo sigue siendo `fig8_contexto`).
+
 ### 2.15 Alcance: el score es un ranking, no una PD (decidida 2026-12-01)
 - **Decisión:** el EWS se presenta como una herramienta para **ordenar** a los clientes por riesgo (lista de alertas del top X%), no como una estimación de la probabilidad de default (PD).
 - **Motivo:** el uso de un sistema de alerta temprana es priorizar a qué clientes mirar primero, y para eso alcanza con que el orden sea bueno (PR-AUC, captura, lift). Los modelos se entrenaron con `scale_pos_weight` / `class_weight="balanced"`, que mejora el aprendizaje de la clase minoritaria pero infla las probabilidades (la probabilidad media predicha es entre 2,9 y 5,9 veces la tasa observada, según el target). Ese desplazamiento no cambia el orden.

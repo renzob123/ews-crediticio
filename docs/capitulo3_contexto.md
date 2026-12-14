@@ -61,11 +61,11 @@ Se distinguen tres fases:
 
 ## 3.4 La población del estudio en ese contexto
 
-La figura 8 compara la morosidad del sistema con la tasa de positivos de los tres targets en la población del estudio, por mes de *t*.
+La Figura 3.1 compara la morosidad del sistema con la tasa de positivos de los tres targets en la población del estudio, por mes de *t*.
 
-![Figura 8](../resultados/contexto/fig8_contexto.png)
+![Figura 3.1](../resultados/contexto/fig8_contexto.png)
 
-*Figura 8. (a) Porcentaje de la cartera al sector privado en situación 2 y en situación 3 o peor, según el BCRA. (b) Tasa de positivos de los targets A, B y C por mes de t, en la población del estudio. El evento de cada target ocurre entre t+2 y t+H+1, por lo que cada punto de (b) mira hacia adelante: el de abril de 2025 del target B describe caídas entre junio y noviembre de 2025.*
+*Figura 3.1. (a) Porcentaje de la cartera al sector privado en situación 2 y en situación 3 o peor, según el BCRA. (b) Tasa de positivos de los targets A, B y C por mes de t, en la población del estudio. El evento de cada target ocurre entre t+2 y t+H+1, por lo que cada punto de (b) mira hacia adelante: el de abril de 2025 del target B describe caídas entre junio y noviembre de 2025.*
 
 Los targets miden **caídas nuevas** de clientes que estaban al día, por lo que se parecen más a la situación 2 del sistema que al stock en situación 3 o peor. La tasa de positivos del target B se duplicó, de 4,5% para *t* = julio de 2024 a 9,2% para agosto de 2025, y después bajó hasta 7,0% para enero de 2026. Como la ventana de B mira de dos a siete meses hacia adelante, el máximo corresponde a caídas ocurridas entre octubre de 2025 y marzo de 2026, coincidente con el máximo de la situación 2 del sistema. El target A (más corto) sigue el mismo perfil, de 4,1% a 8,2% y de vuelta a 5,4% para abril de 2026; el target C, de 9,0% a 15,9%, solo puede etiquetarse hasta julio de 2025 y por lo tanto solo observa la fase de suba.
 

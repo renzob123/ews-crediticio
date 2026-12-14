@@ -146,7 +146,7 @@ La tabla permite ver los patrones discutidos en las secciones 5.2 y 5.3: la capt
 
 ## A.4 Importancia de las variables por ganancia
 
-Además de SHAP (sección 5.7), XGBoost informa la **importancia por ganancia**: cuánto mejora el ajuste, en total, cada vez que un árbol usa una variable para dividir los datos. Es una medida más simple que SHAP y tiene dos limitaciones conocidas: no indica el sentido del efecto y tiende a favorecer a las variables que el modelo usa en las primeras divisiones **[CITA: Lundberg et al., 2020]**. Se incluye como control de los resultados de SHAP.
+Además de SHAP (sección 5.7), XGBoost informa la **importancia por ganancia**: cuánto mejora el ajuste, en total, cada vez que un árbol usa una variable para dividir los datos. Es una medida más simple que SHAP y tiene dos limitaciones conocidas: no indica el sentido del efecto y tiende a favorecer a las variables que el modelo usa en las primeras divisiones (Lundberg et al., 2020). Se incluye como control de los resultados de SHAP.
 
 **Figura A.1.** Las 15 variables con mayor importancia por ganancia del modelo principal (`fig5_importancia`).
 

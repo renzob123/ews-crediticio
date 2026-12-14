@@ -198,9 +198,9 @@ La validación OOT combina las dos divisiones: se entrena con los clientes de en
 
 Se comparan tres modelos [2.11]:
 
-- **XGBoost** (modelo principal): *gradient boosting* sobre árboles de decisión **[CITA: Chen y Guestrin, 2016]**. Se eligió como principal por ser el método de *boosting* más difundido en la literatura de riesgo crediticio, donde los ensambles de árboles se ubican sistemáticamente entre los de mejor desempeño **[CITA: Lessmann et al., 2015]**.
-- **LightGBM**: otra implementación de *gradient boosting* **[CITA: Ke et al., 2017]**, que se usa como control para verificar que los resultados no dependen de una implementación en particular.
-- **Regresión logística** (modelo base): el estándar de la industria para modelos de *scoring*, interpretable y de referencia habitual en la literatura **[CITA: Siddiqi, 2017]**.
+- **XGBoost** (modelo principal): *gradient boosting* sobre árboles de decisión (Chen y Guestrin, 2016). Se eligió como principal por ser el método de *boosting* más difundido en la literatura de riesgo crediticio, donde los ensambles de árboles se ubican sistemáticamente entre los de mejor desempeño (Lessmann et al., 2015).
+- **LightGBM**: otra implementación de *gradient boosting* (Ke et al., 2017), que se usa como control para verificar que los resultados no dependen de una implementación en particular.
+- **Regresión logística** (modelo base): el estándar de la industria para modelos de *scoring*, interpretable y de referencia habitual en la literatura (Siddiqi, 2017).
 
 ### Desbalance de clases
 
@@ -208,7 +208,7 @@ Con alrededor de 7,5% de positivos, los modelos de *boosting* se entrenaron dand
 
 ### Ajuste de hiperparámetros
 
-Para los modelos de *boosting* se hizo una **búsqueda aleatoria** de 6 configuraciones sobre un espacio que incluye la profundidad de los árboles (o la cantidad de hojas en LightGBM), la tasa de aprendizaje, el mínimo de observaciones por hoja, la proporción de variables y de filas usadas en cada árbol y la regularización L2 **[CITA: Bergstra y Bengio, 2012]**. Cada configuración se evaluó con **validación cruzada de 3 particiones agrupadas por CUIT** (*GroupKFold*), de modo que en cada ronda se valida con clientes no vistos, con *early stopping* (se detiene tras 50 árboles sin mejora) y el **PR-AUC** como criterio de selección, por ser más exigente que el AUC con clases desbalanceadas. Por costo computacional, la búsqueda se hizo sobre una muestra del 20% de los clientes de entrenamiento. El modelo final se entrena con todo el conjunto de entrenamiento, con la mejor configuración y la cantidad promedio de árboles de las tres particiones. El espacio de búsqueda (máximo de 3.000 árboles) y las configuraciones elegidas figuran en el anexo (tablas A.2 y A.3).
+Para los modelos de *boosting* se hizo una **búsqueda aleatoria** de 6 configuraciones sobre un espacio que incluye la profundidad de los árboles (o la cantidad de hojas en LightGBM), la tasa de aprendizaje, el mínimo de observaciones por hoja, la proporción de variables y de filas usadas en cada árbol y la regularización L2 (Bergstra y Bengio, 2012). Cada configuración se evaluó con **validación cruzada de 3 particiones agrupadas por CUIT** (*GroupKFold*), de modo que en cada ronda se valida con clientes no vistos, con *early stopping* (se detiene tras 50 árboles sin mejora) y el **PR-AUC** como criterio de selección, por ser más exigente que el AUC con clases desbalanceadas. Por costo computacional, la búsqueda se hizo sobre una muestra del 20% de los clientes de entrenamiento. El modelo final se entrena con todo el conjunto de entrenamiento, con la mejor configuración y la cantidad promedio de árboles de las tres particiones. El espacio de búsqueda (máximo de 3.000 árboles) y las configuraciones elegidas figuran en el anexo (tablas A.2 y A.3).
 
 La regresión logística no se ajustó (regularización fija C = 1, que con millones de filas tiene un efecto mínimo). Su preprocesamiento incluye el logaritmo de los montos, el recorte de valores extremos en los percentiles 0,5 y 99,5, la imputación con la mediana más un indicador de faltante, la estandarización y la codificación *one-hot* de las variables demográficas. Por limitaciones de memoria se entrenó con el 25% de los clientes de entrenamiento; pruebas con submuestras más chicas y más grandes indican que su desempeño no cambia con más datos (nota en la sección 5.3) [2.13e].
 
@@ -226,7 +226,7 @@ Las métricas de evaluación y su justificación se presentan en detalle en la s
 - **Métricas secundarias:** AUC y Gini, para comparar con la literatura.
 - **Diagnóstico de calibración:** puntaje de Brier y cociente entre el score medio y la tasa observada.
 
-Las métricas se calculan **por mes de scoring** (dentro de cada mes hay una sola fila por cliente) y se reporta la media entre meses, el desvío entre meses y un intervalo de confianza del 95% obtenido con un **bootstrap por clusters** que remuestrea clientes con todas sus filas (100 réplicas) **[CITA: Cameron, Gelbach y Miller, 2008]** [2.6]. Las comparaciones entre corridas se hacen solo sobre los meses de test comunes a ambas [2.16].
+Las métricas se calculan **por mes de scoring** (dentro de cada mes hay una sola fila por cliente) y se reporta la media entre meses, el desvío entre meses y un intervalo de confianza del 95% obtenido con un **bootstrap por clusters** que remuestrea clientes con todas sus filas (100 réplicas) (Cameron et al., 2008) [2.6]. Las comparaciones entre corridas se hacen solo sobre los meses de test comunes a ambas [2.16].
 
 Por la ponderación de la clase minoritaria, el score **ordena** a los clientes pero no es una probabilidad de default. El sistema se presenta como una herramienta de ordenamiento; obtener una PD calibrada queda como línea de trabajo futuro [2.15].
 
@@ -237,7 +237,7 @@ Por la ponderación de la clase minoritaria, el score **ordena** a los clientes 
 Para entender qué aprendió el modelo principal se usan dos medidas complementarias:
 
 - la **importancia por ganancia** de XGBoost, que mide cuánto mejora la función de pérdida cada variable al ser usada en los cortes de los árboles;
-- los **valores SHAP** **[CITA: Lundberg y Lee, 2017; Lundberg et al., 2020]**, que descomponen el score de cada cliente en la contribución de cada variable. Se calcularon con el algoritmo exacto para árboles (TreeSHAP) sobre una muestra del 2% de los clientes de test (115.893 filas), y se resumen con la media del valor absoluto por variable y el valor medio por tramo de cada variable [2.18].
+- los **valores SHAP** (Lundberg y Lee, 2017; Lundberg et al., 2020), que descomponen el score de cada cliente en la contribución de cada variable. Se calcularon con el algoritmo exacto para árboles (TreeSHAP) sobre una muestra del 2% de los clientes de test (115.893 filas), y se resumen con la media del valor absoluto por variable y el valor medio por tramo de cada variable [2.18].
 
 Ambas medidas describen cómo usa el modelo cada variable, no relaciones causales.
 
