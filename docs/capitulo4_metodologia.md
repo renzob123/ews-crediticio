@@ -18,9 +18,9 @@ Este caso de uso condiciona tres elecciones metodológicas que se desarrollan en
 
 ### La Central de Deudores del Sistema Financiero
 
-La fuente principal es la **Central de Deudores del Sistema Financiero** del BCRA, en su versión de archivo histórico de 24 meses (24DSF) **[CITA: BCRA, Central de Deudores del Sistema Financiero, diseño de registro]**. Para cada mes, el archivo informa una fila por deudor (identificado por su CUIT/CUIL) y por entidad acreedora, con el monto adeudado y la **situación** del deudor en esa entidad.
+La fuente principal es la **Central de Deudores del Sistema Financiero** del BCRA, en su versión de archivo histórico de 24 meses (24DSF) (BCRA, s.f.-a, s.f.-b). Para cada mes, el archivo informa una fila por deudor (identificado por su CUIT/CUIL) y por entidad acreedora, con el monto adeudado y la **situación** del deudor en esa entidad.
 
-La situación es la clasificación que cada entidad debe asignar a sus deudores según las normas del BCRA **[CITA: BCRA, Clasificación de deudores, texto ordenado]**. Para la cartera de consumo y vivienda, que es la relevante en este trabajo, la clasificación depende principalmente de los días de atraso:
+La situación es la clasificación que cada entidad debe asignar a sus deudores según las normas del BCRA (BCRA, 2025a, sección 7). Para la cartera de consumo y vivienda, que es la relevante en este trabajo, la clasificación depende principalmente de los días de atraso:
 
 | Situación | Denominación (cartera de consumo) | Atraso |
 |---|---|---|
@@ -126,13 +126,13 @@ El modelo principal usa **41 variables**, todas calculadas con información disp
 | Montos | 7 montos en pesos constantes y 6 ratios y deciles (detalle abajo) | Deuda con Santander y con otras entidades, en *t* y en *t−3* |
 | Demográficas | `rango_edad_proxy`, `sexo_proxy` | Inferidas del CUIT (detalle abajo) |
 
-Para clasificar a las entidades acreedoras por tipo se usó su código en la Central de Deudores: bancos públicos, bancos privados, bancos digitales, compañías financieras y billeteras virtuales; el resto de las entidades informantes se agrupan como proveedores no financieros de crédito **[CITA: BCRA, listado de entidades / registro de proveedores no financieros de crédito]**. La lista de códigos usada está en `02_construir_dataset.py`.
+Para clasificar a las entidades acreedoras por tipo se usó su código en la Central de Deudores: bancos públicos, bancos privados, bancos digitales, compañías financieras y billeteras virtuales; el resto de las entidades informantes se agrupan como proveedores no financieros de crédito (BCRA, s.f.-c). La lista de códigos usada está en `02_construir_dataset.py`.
 
 ### Tratamiento de la inflación
 
 Durante el período analizado la inflación argentina fue elevada, por lo que un mismo monto nominal de deuda no representa lo mismo al principio y al final del panel. Esto es relevante sobre todo para la validación fuera de tiempo: un modelo entrenado con montos de 2024 se aplica a montos de 2026, que pueden quedar fuera del rango observado en entrenamiento. Se adoptaron dos estrategias complementarias [2.4]:
 
-1. **Deflactar los montos con el CER.** Los montos de deuda con Santander y con otras entidades, en *t* y en *t−3*, se expresan en pesos del último período del panel, usando el CER del propio mes de cada monto. Se derivan también sus logaritmos y la variación de la deuda con Santander en tres meses. Se eligió el CER, un índice que el BCRA publica diariamente a partir de la evolución del índice de precios al consumidor, en lugar de usar el IPC del INDEC en forma directa **[CITA: BCRA, CER]**. [Completar el motivo de la elección.]
+1. **Deflactar los montos con el CER.** Los montos de deuda con Santander y con otras entidades, en *t* y en *t−3*, se expresan en pesos del último período del panel, usando el CER del propio mes de cada monto. Se derivan también sus logaritmos y la variación de la deuda con Santander en tres meses. Se eligió el CER, un índice que el BCRA publica diariamente a partir de la evolución del índice de precios al consumidor, en lugar de usar el IPC del INDEC en forma directa (BCRA, 2026b; Ley 25.713, 2002). [Completar el motivo de la elección.]
 2. **Variables que no dependen del nivel de precios:**
    - la **participación de Santander** en la deuda total del cliente (`share_sant`), en *t* y en *t−3*;
    - el **decil** del monto adeudado dentro de su propio mes, para la deuda con Santander y con otras entidades, en *t* y en *t−3*. El decil 0 corresponde a no tener deuda y los deciles 1 a 10 se calculan entre los clientes con deuda. Los cortes de cada mes se calculan con la población de los targets A y B (clientes en situación 1 en todo el sistema), para que un mismo decil signifique lo mismo en todos los períodos.

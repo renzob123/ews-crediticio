@@ -6,7 +6,7 @@
 
 ## 2.1 Riesgo de crédito y pérdida esperada
 
-El **riesgo de crédito** es la posibilidad de que un deudor no cumpla con sus obligaciones en los términos pactados **[CITA: Comité de Supervisión Bancaria de Basilea, principios para la gestión del riesgo de crédito]**. Desde los acuerdos de Basilea, su medición se organiza alrededor de la **pérdida esperada**, que se descompone en tres factores (Comité de Supervisión Bancaria de Basilea [BCBS], 2004):
+El **riesgo de crédito** es la posibilidad de que un deudor no cumpla con sus obligaciones en los términos pactados (Comité de Supervisión Bancaria de Basilea [BCBS], 2000). Desde los acuerdos de Basilea, su medición se organiza alrededor de la **pérdida esperada**, que se descompone en tres factores (BCBS, 2004):
 
 - la **probabilidad de incumplimiento** (PD, *probability of default*) en un horizonte dado;
 - la **pérdida en caso de incumplimiento** (LGD, *loss given default*), la proporción de la deuda que no se recupera;
@@ -16,15 +16,15 @@ Este trabajo se ocupa solo del primer componente, y de una forma restringida: no
 
 ### La definición de incumplimiento
 
-El incumplimiento (*default*) no tiene una definición única. El marco de Basilea lo asocia a un atraso de más de 90 días en una obligación significativa o a la probabilidad de que el deudor no pague sin que la entidad ejecute garantías **[CITA: Basilea II, párrafo sobre definición de default]**. Las normas contables agregan un umbral anterior: la NIIF 9 presume que el riesgo de un crédito **aumentó significativamente** cuando tiene más de 30 días de atraso, lo que obliga a reconocer las pérdidas esperadas por toda su vida y no solo las de los doce meses siguientes **[CITA: NIIF 9, párrafos 5.5.3 y 5.5.11]**.
+El incumplimiento (*default*) no tiene una definición única. El marco de Basilea lo asocia a un atraso de más de 90 días en una obligación significativa o a la probabilidad de que el deudor no pague sin que la entidad ejecute garantías (BCBS, 2004, párr. 452). Las normas contables agregan un umbral anterior: la NIIF 9 presume que el riesgo de un crédito **aumentó significativamente** cuando tiene más de 30 días de atraso, lo que obliga a reconocer las pérdidas esperadas por toda su vida y no solo las de los doce meses siguientes (IASB, 2014, párrs. 5.5.3 y 5.5.11).
 
-Las tres variables objetivo del trabajo se ubican entre esos dos umbrales (sección 4.4): el target A (situación 2 o peor, más de 31 días) coincide con el de la NIIF 9; el target C (situación 3 o peor, más de 90 días) con el de Basilea; y el target B, el principal, exige dos meses seguidos en situación 2 o peor, lo que aproxima un atraso de 60 días o más. La elección de un evento intermedio es habitual en los sistemas de alerta temprana, que buscan detectar el deterioro antes de que llegue al incumplimiento regulatorio **[CITA]**.
+Las tres variables objetivo del trabajo se ubican entre esos dos umbrales (sección 4.4): el target A (situación 2 o peor, más de 31 días) coincide con el de la NIIF 9; el target C (situación 3 o peor, más de 90 días) con el de Basilea; y el target B, el principal, exige dos meses seguidos en situación 2 o peor, lo que aproxima un atraso de 60 días o más. La elección de un evento intermedio es habitual en los sistemas de alerta temprana, que buscan detectar el deterioro antes de que llegue al incumplimiento regulatorio (European Banking Authority [EBA], 2020b).
 
 ---
 
 ## 2.2 Sistemas de alerta temprana
 
-El término **sistema de alerta temprana** se usa en dos literaturas distintas. En la macroeconomía designa los modelos que buscan anticipar crisis cambiarias o bancarias a partir de indicadores agregados (Kaminsky et al., 1998). En la gestión de riesgo bancario, que es el sentido de este trabajo, designa los procesos que monitorean a los deudores vigentes para detectar señales de deterioro antes de que se produzca el incumplimiento **[CITA: literatura o guías supervisoras sobre *early warning* en carteras de crédito]**.
+El término **sistema de alerta temprana** se usa en dos literaturas distintas. En la macroeconomía designa los modelos que buscan anticipar crisis cambiarias o bancarias a partir de indicadores agregados (Kaminsky et al., 1998). En la gestión de riesgo bancario, que es el sentido de este trabajo, designa los procesos que monitorean a los deudores vigentes para detectar señales de deterioro antes de que se produzca el incumplimiento (EBA, 2020b).
 
 Un EWS de cartera minorista tiene tres componentes:
 
@@ -57,7 +57,7 @@ Este trabajo se apoya en esa idea, pero desde el punto de vista de una entidad q
 
 ### Crédito *fintech* y nuevos acreedores
 
-El crecimiento de las plataformas digitales de crédito abrió una literatura sobre su papel en el riesgo de los hogares: si atienden a clientes que los bancos no cubren, si sus deudores tienen más riesgo y si el endeudamiento con ellas anticipa problemas con otros acreedores **[CITA: literatura sobre *fintech lending* y riesgo, por ejemplo trabajos del BIS o de bancos centrales]**. En este trabajo, la deuda con billeteras virtuales y otros proveedores no financieros resultó una de las señales de riesgo más fuertes (sección 5.7).
+El crecimiento de las plataformas digitales de crédito abrió una literatura sobre su papel en el riesgo de los hogares: si atienden a clientes que los bancos no cubren, si sus deudores tienen más riesgo y si el endeudamiento con ellas anticipa problemas con otros acreedores (Di Maggio y Yao, 2021). En este trabajo, la deuda con billeteras virtuales y otros proveedores no financieros resultó una de las señales de riesgo más fuertes (sección 5.7).
 
 ---
 
@@ -112,7 +112,7 @@ La **curva de precisión y sensibilidad** (*precision-recall*) grafica, para cad
 
 ### Métricas por corte: captura, precisión y *lift*
 
-Cuando el modelo se usa para armar una lista de tamaño fijo, las métricas más directas son las que se calculan en un corte del ranking, por ejemplo el 10% de clientes con mayor score **[CITA: literatura sobre curvas de ganancia y *lift* en marketing y riesgo]**:
+Cuando el modelo se usa para armar una lista de tamaño fijo, las métricas más directas son las que se calculan en un corte del ranking, por ejemplo el 10% de clientes con mayor score (Provost y Fawcett, 2013, cap. 8):
 
 - **captura** (o tasa de detección): qué proporción de todos los morosos queda dentro del corte;
 - **precisión**: qué proporción de los clientes del corte cae en mora;
@@ -150,7 +150,7 @@ Una forma de incorporar el ciclo económico a un modelo de comportamiento es agr
 
 ## 2.7 Interpretación de modelos
 
-La regresión logística se interpreta a partir de sus coeficientes. Los modelos de ensamble no tienen una representación tan directa, lo que es un problema en riesgo de crédito: la entidad necesita entender qué está haciendo el modelo, explicar sus decisiones y detectar comportamientos indeseados (European Banking Authority [EBA], 2020) **[CITA: normativa o guía local sobre modelos, si existe]**.
+La regresión logística se interpreta a partir de sus coeficientes. Los modelos de ensamble no tienen una representación tan directa, lo que es un problema en riesgo de crédito: la entidad necesita entender qué está haciendo el modelo, explicar sus decisiones y detectar comportamientos indeseados (EBA, 2020a). En la búsqueda realizada no se encontró una guía del BCRA específica sobre modelos de aprendizaje automático; la comunicación que dispuso la aplicación del deterioro de la NIIF 9 pide a las entidades usar sus propios modelos internos para estimar las pérdidas esperadas (BCRA, 2019).
 
 Las medidas más simples son las de **importancia global**: cuánto reduce la pérdida cada variable en los cortes en que se usa (ganancia) o cuánto empeora el modelo si se permutan sus valores (Breiman, 2001). Indican qué variables pesan, pero no en qué sentido ni para qué clientes.
 
@@ -160,7 +160,7 @@ Los valores SHAP describen **cómo usa el modelo** cada variable, no relaciones 
 
 ### Equidad
 
-El uso de atributos personales en modelos de crédito plantea cuestiones de trato equitativo, aun cuando mejoran la predicción **[CITA: literatura sobre *fairness* en *credit scoring*; normativa argentina citada en 5.6]**. Excluir esos atributos no garantiza por sí solo un trato equitativo, porque otras variables pueden estar correlacionadas con ellos, pero sí permite medir cuánto depende el modelo de ellos. Este trabajo reporta el modelo con y sin edad y sexo (sección 5.6).
+El uso de atributos personales en modelos de crédito plantea cuestiones de trato equitativo, aun cuando mejoran la predicción (Fuster et al., 2022); la normativa argentina aplicable se resume en la sección 5.6. Excluir esos atributos no garantiza por sí solo un trato equitativo, porque otras variables pueden estar correlacionadas con ellos, pero sí permite medir cuánto depende el modelo de ellos. Este trabajo reporta el modelo con y sin edad y sexo (sección 5.6).
 
 ---
 
@@ -173,4 +173,4 @@ La literatura revisada ofrece los elementos de este trabajo: los modelos de comp
 - evalúa en un período de **alta inflación y cambios fuertes en la morosidad y en los acreedores**, con validación fuera de tiempo;
 - reporta métricas pensadas para la **operación de una lista de alertas** y la sensibilidad de los resultados a las principales decisiones de diseño.
 
-**[CITA: si existen trabajos previos que usen la Central de Deudores para modelos de mora de personas humanas, citarlos aquí y marcar la diferencia; no se hizo una búsqueda sistemática.]**
+El antecedente más cercano que se encontró es la tesis de maestría de Soules (2020), que usa datos de la Central de Deudores y métodos de aprendizaje automático para predecir la mora futura de personas que están al día con todas sus deudas, pensando en entidades chicas sin capacidad analítica propia. A diferencia de ese trabajo, esta tesis parte de la cartera de un banco y mide qué parte del poder predictivo viene de la información del resto del sistema. **[verificar: leer Soules (2020) para confirmar su variable objetivo, horizonte, período y métricas, y completar la comparación; no se hizo una búsqueda sistemática de otros antecedentes.]**

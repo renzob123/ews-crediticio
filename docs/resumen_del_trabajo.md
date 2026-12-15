@@ -185,7 +185,7 @@ Conviene tenerlos presentes, porque muestran que el proceso fue revisado:
 10. **SHAP no es causal.**
 11. **No se mide el efecto de actuar:** la historia ya incluye las gestiones del banco.
 12. **Recortes por cómputo:** se comprobó que no cambian las conclusiones.
-13. **Código de entidad 150 clasificado como banco digital por error:** sería HSBC (absorbido por Galicia en 2025); afecta a dos variables de peso muy bajo. Se decidió dejarlo como limitación, sin recorrer el pipeline.
+13. **Código de entidad 150 clasificado como banco digital por error:** es HSBC Bank Argentina (confirmado: absorbido por Galicia el 23/06/2025, Com. "C" 100461); afecta a dos variables de peso muy bajo. Se decidió dejarlo como limitación, sin recorrer el pipeline.
 
 ---
 
@@ -222,5 +222,5 @@ Conviene tenerlos presentes, porque muestran que el proceso fue revisado:
 - ~~Marco teórico~~ → borrador en `capitulo2_marco_teorico.md` (2026-12-13): 2.1 riesgo de crédito y definición de default (Basilea 90 días / NIIF 9 30 días, ubicando A, B y C entre ambos), 2.2 EWS, 2.3 scoring e información compartida, 2.4 logística y *boosting*, 2.5 métricas con desbalance, 2.6 validación, fuga y cambios en el tiempo, 2.7 interpretación y equidad, 2.8 aporte. **Todas las citas son sugeridas y sin verificar.** Con esto están los seis capítulos en borrador.
 - ~~Pasar los textos a Word~~ → `python 11_exportar_word.py` genera `docs/word/tesis_borrador.docx` (2026-12-13). Pendiente tuyo: título, portada y formato de la facultad.
 - ~~Resumen/abstract~~ → `resumen_abstract.md` (2026-12-13).
-- Citas: `python 10_citas.py` genera `citas_pendientes.md` con todas las marcas. Las obras académicas ya están buscadas y citadas en APA (`bibliografia.md`, 2026-12-13); quedan la normativa del BCRA/NIIF 9 y las citas sin obra.
+- Citas: `python 10_citas.py` genera `citas_pendientes.md` con todas las marcas. Las obras académicas ya están buscadas y citadas en APA (`bibliografia.md`, 2026-12-13); la normativa del BCRA, NIIF 9, INDEC y la literatura faltante se agregaron el 2026-12-15 (63 referencias en total). Quedan 7 [CITA] sin fuente y 4 [verificar]; lo más importante: leer Soules (2020, UTDT), el antecedente más cercano, para completar la comparación del cap. 2.8.
 - ~~Agregar al repo la generación automática del anexo~~ → `09_anexo.py` (2026-12-13).
